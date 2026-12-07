@@ -26,9 +26,9 @@ export default function LoginPage() {
     try {
       if (mode === "login") return signIn(await api.login({ username, password }));
       const res = await api.register({ username, password, inviteCode });
-      if (res.group) await db.groups.put(res.group); // te registraste con el enlace de un grupo: ya estás dentro
       signIn(res);
-      if (res.group) nav(`/g/${res.group.id}`, { replace: true });
+      // te registraste con el enlace de un grupo: ahora toca elegir quién eres en él
+      if (res.group) nav(`/join/${encodeURIComponent(inviteCode)}`, { replace: true });
       else nav("/", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "error");

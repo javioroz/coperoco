@@ -38,12 +38,40 @@ export const appIdSchema = z.enum(APP_IDS);
 export type AppId = z.infer<typeof appIdSchema>;
 
 // ---------- Grupos (cada grupo tiene todas las apps: cesta, gastos, favores, viajes) ----------
-export const createGroupSchema = z.object({
+export const memberNameSchema = z.string().trim().min(1).max(40);
+export const newMemberSchema = z.object({
   id: z.string().uuid(), // generado en cliente
+  name: memberNameSchema,
+});
+export const createGroupSchema = z
+  .object({
+    id: z.string().uuid(), // generado en cliente
+    name: z.string().trim().min(1).max(60),
+    emoji: z.string().trim().min(1).max(16),
+    /** Personas del grupo (incluida quien lo crea). */
+    members: z.array(newMemberSchema).min(1).max(30),
+    /** Cuál de `members` es quien crea el grupo. */
+    meId: z.string().uuid(),
+  })
+  .refine((g) => g.members.some((m) => m.id === g.meId), { message: "meId debe ser uno de los miembros" })
+  .refine((g) => new Set(g.members.map((m) => m.name.toLowerCase())).size === g.members.length, { message: "hay nombres repetidos" });
+export type CreateGroupInput = z.infer<typeof createGroupSchema>;
+export const updateGroupSchema = z.object({
   name: z.string().trim().min(1).max(60),
   emoji: z.string().trim().min(1).max(16),
 });
-export const updateGroupSchema = createGroupSchema.omit({ id: true });
+/** Al unirse con una invitación: elegir quién eres entre los miembros sin reclamar, o añadirte con un nombre nuevo. */
+export const joinGroupSchema = z.union([
+  z.object({ memberId: z.string().uuid() }),
+  z.object({ name: memberNameSchema }),
+]);
+export type JoinGroupInput = z.infer<typeof joinGroupSchema>;
+export interface InvitePreview {
+  group: Group;
+  members: { id: string; name: string; claimed: boolean }[];
+  /** Ya perteneces al grupo: no hay que elegir. */
+  alreadyMember: boolean;
+}
 export interface Group {
   id: string;
   name: string;
@@ -51,7 +79,9 @@ export interface Group {
 }
 export interface Member {
   id: string;
-  username: string;
+  name: string;
+  /** Cuenta que lo ha reclamado; null = persona sin cuenta todavía. */
+  userId: string | null;
   role: "owner" | "member";
 }
 export interface Invite {

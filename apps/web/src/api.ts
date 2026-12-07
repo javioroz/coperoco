@@ -1,5 +1,5 @@
 import type {
-  AuthResponse, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, Invite, LlmConfigInput, LlmConfigStatus, Member, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
+  AuthResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, Invite, LlmConfigInput, LlmConfigStatus, Member, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
 } from "@coperoco/shared";
 
 const TOKEN_KEY = "coperoco:session";
@@ -42,13 +42,15 @@ export const api = {
   login: (c: Credentials) => request<AuthResponse>("POST", "/auth/login", c),
   logout: () => request<{ ok: true }>("POST", "/auth/logout"),
   groups: () => request<Group[]>("GET", "/groups"),
-  createGroup: (g: Group) => request<Group>("POST", "/groups", g),
+  createGroup: (g: CreateGroupInput) => request<Group>("POST", "/groups", g),
   updateGroup: (id: string, g: { name: string; emoji: string }) => request<Group>("PATCH", `/groups/${id}`, g),
-  removeMember: (id: string, userId: string) => request<{ ok: true }>("DELETE", `/groups/${id}/members/${userId}`),
+  removeMember: (id: string, memberId: string) => request<{ ok: true }>("DELETE", `/groups/${id}/members/${memberId}`),
+  addMember: (id: string, m: { id: string; name: string }) => request<Member>("POST", `/groups/${id}/members`, m),
   members: (id: string) => request<Member[]>("GET", `/groups/${id}/members`),
   leaveGroup: (id: string) => request<{ ok: true }>("DELETE", `/groups/${id}/membership`),
   createInvite: (id: string) => request<Invite>("POST", `/groups/${id}/invites`),
-  join: (code: string) => request<Group>("POST", `/invites/${encodeURIComponent(code)}/join`),
+  invitePreview: (code: string) => request<InvitePreview>("GET", `/invites/${encodeURIComponent(code)}`),
+  join: (code: string, choice: JoinGroupInput) => request<Group>("POST", `/invites/${encodeURIComponent(code)}/join`, choice),
   syncFavors: (id: string, body: FavorSyncRequest) => request<FavorSyncResponse>("POST", `/groups/${id}/favors/sync`, body),
   llmConfig: (id: string) => request<LlmConfigStatus>("GET", `/groups/${id}/llm`),
   saveLlmConfig: (id: string, c: LlmConfigInput) => request<LlmConfigStatus>("PUT", `/groups/${id}/llm`, c),

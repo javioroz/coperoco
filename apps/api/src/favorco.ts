@@ -141,7 +141,7 @@ export async function favorcoRoutes(app: FastifyInstance) {
     if (!apiKey) return reply.code(400).send({ error: "No se pudo descifrar la clave de la IA. El creador debe volver a guardarla." });
 
     // Solo miembros actuales: no se envían al proveedor nombres de personas ajenas al grupo
-    const members = (await pool.query("SELECT u.id, u.username FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.group_id = $1", [id])).rows as { id: string; username: string }[];
+    const members = (await pool.query("SELECT id, name AS username FROM memberships WHERE group_id = $1", [id])).rows as { id: string; username: string }[];
     const name = new Map(members.map((m) => [m.id, m.username]));
     if (!name.has(input.madeBy)) return reply.code(400).send({ error: "Quien hace el favor debe ser miembro del grupo" });
     const affected = input.affected.filter((a) => a !== input.madeBy && name.has(a));

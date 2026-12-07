@@ -2,6 +2,10 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
   createGroupSchema,
+  joinGroupSchema,
+  newMemberSchema,
+  type InvitePreview,
+  type Member,
   updateGroupSchema,
   credentialsSchema,
   registerSchema,
@@ -74,8 +78,8 @@ export async function routes(app: FastifyInstance) {
       const user = created.rows[0];
       if (!user) { await client.query("ROLLBACK"); return reply.code(409).send({ error: "el usuario ya existe" }); }
 
-      if (group) await client.query("INSERT INTO memberships (group_id, user_id) VALUES ($1, $2)", [group.id, user.id]);
-      else await client.query("UPDATE signup_invites SET used_by = $2, used_at = now() WHERE code = $1", [inviteCode, user.id]);
+      // Con un enlace de grupo solo se crea la cuenta: quién eres en el grupo se elige después (/join/CÓDIGO)
+      if (!group) await client.query("UPDATE signup_invites SET used_by = $2, used_at = now() WHERE code = $1", [inviteCode, user.id]);
 
       await client.query("COMMIT");
       const res: AuthResponse = { token: await createSession(user.id), user, ...(group && { group }) };
@@ -146,7 +150,7 @@ export async function routes(app: FastifyInstance) {
     });
 
     priv.post("/groups", async (req, reply) => {
-      const { id, name, emoji } = createGroupSchema.parse(req.body);
+      const { id, name, emoji, members, meId } = createGroupSchema.parse(req.body);
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
@@ -158,7 +162,12 @@ export async function routes(app: FastifyInstance) {
           if (!m.rowCount) return reply.code(409).send({ error: "id en uso" });
           return { id, name, emoji };
         }
-        await client.query("INSERT INTO memberships (group_id, user_id, role) VALUES ($1, $2, 'owner')", [id, req.user.id]);
+        for (const m of members) {
+          await client.query(
+            "INSERT INTO memberships (id, group_id, user_id, name, role) VALUES ($1, $2, $3, $4, $5)",
+            [m.id, id, m.id === meId ? req.user.id : null, m.name, m.id === meId ? "owner" : "member"],
+          );
+        }
         await client.query("COMMIT");
         return { id, name, emoji };
       } catch (e) {
@@ -173,11 +182,25 @@ export async function routes(app: FastifyInstance) {
       const { id } = uuidParam.parse(req.params);
       if (!(await requireMember(req, reply, id))) return;
       const { rows } = await pool.query(
-        `SELECT u.id, u.username, m.role FROM memberships m JOIN users u ON u.id = m.user_id
-         WHERE m.group_id = $1 ORDER BY u.username`,
+        `SELECT id, name, user_id AS "userId", role FROM memberships WHERE group_id = $1 ORDER BY joined_at, name`,
         [id],
       );
-      return rows;
+      return rows as Member[];
+    });
+
+    // Añadir una persona al grupo (cualquier miembro)
+    priv.post("/groups/:id/members", async (req, reply) => {
+      const { id } = uuidParam.parse(req.params);
+      const { id: memberId, name } = newMemberSchema.parse(req.body);
+      if (!(await requireMember(req, reply, id))) return;
+      try {
+        await pool.query("INSERT INTO memberships (id, group_id, user_id, name) VALUES ($1,$2,NULL,$3) ON CONFLICT (id) DO NOTHING", [memberId, id, name]);
+      } catch (e) {
+        if ((e as { code?: string }).code === "23505") return reply.code(409).send({ error: "ya hay alguien con ese nombre en el grupo" });
+        throw e;
+      }
+      const res: Member = { id: memberId, name, userId: null, role: "member" };
+      return res;
     });
 
     // Renombrar / cambiar emoji (cualquier miembro)
@@ -190,32 +213,35 @@ export async function routes(app: FastifyInstance) {
     });
 
     // Expulsar a un miembro (solo el creador)
-    priv.delete("/groups/:id/members/:userId", async (req, reply) => {
-      const { id, userId } = z.object({ id: z.string().uuid(), userId: z.string().uuid() }).parse(req.params);
+    priv.delete("/groups/:id/members/:memberId", async (req, reply) => {
+      const { id, memberId } = z.object({ id: z.string().uuid(), memberId: z.string().uuid() }).parse(req.params);
       if (!(await requireMember(req, reply, id))) return;
       const me = await pool.query("SELECT role FROM memberships WHERE group_id=$1 AND user_id=$2", [id, req.user.id]);
       if (me.rows[0]?.role !== "owner") return reply.code(403).send({ error: "solo el creador puede quitar miembros" });
-      if (userId === req.user.id) return reply.code(400).send({ error: "usa 'salir del grupo' para abandonarlo" });
-      const del = await pool.query("DELETE FROM memberships WHERE group_id=$1 AND user_id=$2", [id, userId]);
-      if (!del.rowCount) return reply.code(404).send({ error: "miembro no encontrado" });
+      const target = await pool.query("SELECT user_id FROM memberships WHERE group_id=$1 AND id=$2", [id, memberId]);
+      if (!target.rowCount) return reply.code(404).send({ error: "miembro no encontrado" });
+      if (target.rows[0].user_id === req.user.id) return reply.code(400).send({ error: "usa 'salir del grupo' para abandonarlo" });
+      // Una cuenta se desvincula (la persona y su historial se quedan, sin reclamar); una persona sin cuenta se borra
+      if (target.rows[0].user_id) await pool.query("UPDATE memberships SET user_id = NULL WHERE group_id=$1 AND id=$2", [id, memberId]);
+      else await pool.query("DELETE FROM memberships WHERE group_id=$1 AND id=$2", [id, memberId]);
       return { ok: true };
     });
 
     priv.delete("/groups/:id/membership", async (req, reply) => {
       const { id } = uuidParam.parse(req.params);
       if (!(await requireMember(req, reply, id))) return;
-      await pool.query("DELETE FROM memberships WHERE group_id=$1 AND user_id=$2", [id, req.user.id]);
-      // si se fue el creador, el miembro más antiguo pasa a ser creador
+      // Tu persona se queda en el grupo (con su historial) y otra cuenta podrá reclamarla
+      await pool.query("UPDATE memberships SET user_id = NULL, role = 'member' WHERE group_id=$1 AND user_id=$2", [id, req.user.id]);
+      // si se fue el creador, la cuenta más antigua pasa a ser creador
       await pool.query(
         `UPDATE memberships SET role='owner'
-         WHERE group_id=$1
-           AND user_id = (SELECT user_id FROM memberships WHERE group_id=$1 ORDER BY joined_at, user_id LIMIT 1)
+         WHERE id = (SELECT id FROM memberships WHERE group_id=$1 AND user_id IS NOT NULL ORDER BY joined_at, id LIMIT 1)
            AND NOT EXISTS (SELECT 1 FROM memberships WHERE group_id=$1 AND role='owner')`,
         [id],
       );
-      // grupo huérfano -> se elimina
+      // sin ninguna cuenta en el grupo -> se elimina
       await pool.query(
-        "DELETE FROM groups g WHERE g.id=$1 AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.group_id=g.id)",
+        "DELETE FROM groups g WHERE g.id=$1 AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.group_id=g.id AND m.user_id IS NOT NULL)",
         [id],
       );
       return { ok: true };
@@ -236,19 +262,57 @@ export async function routes(app: FastifyInstance) {
       return { code, expiresAt };
     });
 
-    priv.post("/invites/:code/join", async (req, reply) => {
-      const { code } = z.object({ code: z.string().trim().toUpperCase().min(4).max(32) }).parse(req.params);
+    const codeParam = z.object({ code: z.string().trim().toUpperCase().min(4).max(32) });
+    async function inviteGroup(code: string) {
       const { rows } = await pool.query(
         `SELECT g.id, g.name, g.emoji FROM invites i JOIN groups g ON g.id = i.group_id
          WHERE i.code = $1 AND i.expires_at > now()`,
         [code],
       );
-      const group = rows[0];
+      return rows[0] as Group | undefined;
+    }
+
+    // Vista previa de la invitación: grupo y personas entre las que elegir quién eres
+    priv.get("/invites/:code", async (req, reply) => {
+      const { code } = codeParam.parse(req.params);
+      const group = await inviteGroup(code);
       if (!group) return reply.code(404).send({ error: "invitación inválida o caducada" });
-      await pool.query(
-        "INSERT INTO memberships (group_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+      const { rows } = await pool.query(
+        `SELECT id, name, user_id IS NOT NULL AS claimed, user_id = $2 AS mine FROM memberships WHERE group_id = $1 ORDER BY joined_at, name`,
         [group.id, req.user.id],
       );
+      const res: InvitePreview = {
+        group,
+        members: rows.map((r) => ({ id: r.id, name: r.name, claimed: r.claimed })),
+        alreadyMember: rows.some((r) => r.mine),
+      };
+      return res;
+    });
+
+    priv.post("/invites/:code/join", async (req, reply) => {
+      const { code } = codeParam.parse(req.params);
+      const choice = joinGroupSchema.parse(req.body ?? {});
+      const group = await inviteGroup(code);
+      if (!group) return reply.code(404).send({ error: "invitación inválida o caducada" });
+      const already = await pool.query("SELECT 1 FROM memberships WHERE group_id=$1 AND user_id=$2", [group.id, req.user.id]);
+      if (already.rowCount) return group;
+      try {
+        if ("memberId" in choice) {
+          const upd = await pool.query(
+            "UPDATE memberships SET user_id=$3 WHERE id=$1 AND group_id=$2 AND user_id IS NULL",
+            [choice.memberId, group.id, req.user.id],
+          );
+          if (!upd.rowCount) return reply.code(409).send({ error: "esa persona ya ha sido elegida por otra cuenta" });
+        } else {
+          await pool.query(
+            "INSERT INTO memberships (id, group_id, user_id, name) VALUES (gen_random_uuid(), $1, $2, $3)",
+            [group.id, req.user.id, choice.name],
+          );
+        }
+      } catch (e) {
+        if ((e as { code?: string }).code === "23505") return reply.code(409).send({ error: "ya hay alguien con ese nombre en el grupo" });
+        throw e;
+      }
       return group;
     });
 

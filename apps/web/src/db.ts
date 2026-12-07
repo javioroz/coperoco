@@ -20,7 +20,8 @@ export interface LocalFavor extends Favor {
 export interface LocalMember {
   groupId: string;
   id: string;
-  username: string;
+  name: string;
+  userId: string | null; // cuenta que lo ha reclamado
   role: "owner" | "member";
   active: 0 | 1;
 }
@@ -54,6 +55,8 @@ class CoPeroCoDB extends Dexie {
     this.version(5).stores({ groups: "id" }).upgrade(async (tx) => {
       await Promise.all(["groups", "items", "expenses", "favors", "members", "meta"].map((t) => tx.table(t).clear()));
     });
+    // v6: los miembros pasan a tener nombre propio y cuenta opcional; se vuelven a descargar.
+    this.version(6).stores({}).upgrade((tx) => tx.table("members").clear());
   }
 }
 

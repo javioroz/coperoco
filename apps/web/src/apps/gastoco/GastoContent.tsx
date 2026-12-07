@@ -2,7 +2,6 @@ import { computeBalances, SETTLEMENT_CATEGORY, type Transfer } from "@coperoco/s
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError } from "../../api";
-import { useAuth } from "../../auth";
 import { BalanceIcon, CardIcon, PieIcon, PlusIcon, SyncIcon } from "../../components/icons";
 import { db, type LocalExpense } from "../../db";
 import type { GroupContentProps } from "../registry";
@@ -10,16 +9,16 @@ import BalancesTab from "./BalancesTab";
 import ExpenseModal from "./ExpenseModal";
 import StatsTab from "./StatsTab";
 import { dateLabel, eur, todayISO } from "./format";
-import { refreshMembers } from "../../members";
+import { refreshMembers, useMe } from "../../members";
 import { addExpense, syncExpenses } from "./sync";
 
 /** Saldo del usuario en un grupo (tarjeta del listado), desde datos locales. */
 export function GastoBadge({ groupId }: { groupId: string }) {
-  const { session } = useAuth();
+  const me = useMe(groupId);
   const cents = useLiveQuery(async () => {
     const es = await db.expenses.where("groupId").equals(groupId).filter((e) => !e.deleted).toArray();
-    return computeBalances(es).get(session!.user.id) ?? 0;
-  }, [groupId]) ?? 0;
+    return (me && computeBalances(es).get(me)) || 0;
+  }, [groupId, me]) ?? 0;
   return (
     <span className={`badge ${cents === 0 ? "zero" : cents < 0 ? "neg" : ""}`} aria-label={`Tu saldo: ${eur(cents)}`}>
       {cents > 0 ? "+" : ""}{eur(cents)}
@@ -31,8 +30,7 @@ type Tab = "expenses" | "balances" | "stats";
 
 export default function GastoContent({ group, onGone }: GroupContentProps) {
   const id = group.id;
-  const { session } = useAuth();
-  const me = session!.user.id;
+  const me = useMe(id) ?? "";
 
   const expenses = useLiveQuery(
     () => db.expenses.where("groupId").equals(id).filter((e) => !e.deleted).toArray()
@@ -48,10 +46,8 @@ export default function GastoContent({ group, onGone }: GroupContentProps) {
 
   const members = useMemo(() => (memberRows ?? []).filter((m) => m.active === 1), [memberRows]);
   const names = useMemo(() => {
-    const m = new Map((memberRows ?? []).map((x) => [x.id, x.username]));
-    if (!m.has(me)) m.set(me, session!.user.username);
-    return m;
-  }, [memberRows, me, session]);
+    return new Map((memberRows ?? []).map((x) => [x.id, x.name]));
+  }, [memberRows]);
   const nameOf = useCallback((uid: string) => names.get(uid) ?? "Ex-miembro", [names]);
 
   const sync = useCallback(async () => {

@@ -19,6 +19,8 @@ export default function GroupSettings({ groupId, open, onClose }: { groupId: str
   const [saveMsg, setSaveMsg] = useState("");
   const [members, setMembers] = useState<Member[] | null>(null);
   const [membersError, setMembersError] = useState(false);
+  const [newMember, setNewMember] = useState("");
+  const [memberError, setMemberError] = useState("");
   const [invite, setInvite] = useState("");
   const [inviteError, setInviteError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -36,7 +38,7 @@ export default function GroupSettings({ groupId, open, onClose }: { groupId: str
     void db.groups.get(groupId).then((g) => { if (g) { setName(g.name); setEmoji(g.emoji ?? DEFAULT_GROUP_EMOJI); } });
   }, [open, groupId, loadMembers, DEFAULT_GROUP_EMOJI]);
 
-  const isOwner = members?.some((m) => m.id === session?.user.id && m.role === "owner") ?? false;
+  const isOwner = members?.some((m) => m.userId === session?.user.id && m.role === "owner") ?? false;
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -51,9 +53,16 @@ export default function GroupSettings({ groupId, open, onClose }: { groupId: str
   }
 
   async function removeMember(m: Member) {
-    if (!confirm(`¿Quitar a ${m.username} del grupo?`)) return;
+    if (!confirm(`¿Quitar a ${m.name} del grupo?`)) return;
     try { await api.removeMember(groupId, m.id); loadMembers(); }
     catch (err) { alert(err instanceof Error ? err.message : "Necesitas conexión"); }
+  }
+
+  async function addMember(e: FormEvent) {
+    e.preventDefault();
+    setMemberError("");
+    try { await api.addMember(groupId, { id: crypto.randomUUID(), name: newMember }); setNewMember(""); loadMembers(); }
+    catch (err) { setMemberError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "Necesitas conexión"); }
   }
 
   async function createInvite() {
@@ -111,13 +120,18 @@ export default function GroupSettings({ groupId, open, onClose }: { groupId: str
         <ul className="list">
           {members?.map((m) => (
             <li key={m.id}>
-              <span>{m.username} {m.role === "owner" && "👑"}</span>
-              {isOwner && m.id !== session?.user.id && (
+              <span>{m.name} {m.role === "owner" && "👑"}{!m.userId && <small className="muted"> · sin cuenta</small>}</span>
+              {isOwner && m.userId !== session?.user.id && (
                 <button className="danger small" onClick={() => removeMember(m)}>Quitar</button>
               )}
             </li>
           ))}
         </ul>
+        <form onSubmit={addMember} className="person-row">
+          <input placeholder="Añadir persona" value={newMember} onChange={(e) => setNewMember(e.target.value)} maxLength={40} required />
+          <button>Añadir</button>
+        </form>
+        {memberError && <p className="error">{memberError}</p>}
       </section>
 
       {APPS.map((a) => a.Settings && <a.Settings key={a.id} groupId={groupId} open={open} isOwner={isOwner} />)}
