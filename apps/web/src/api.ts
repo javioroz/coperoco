@@ -1,5 +1,5 @@
 import type {
-  AppId, Attachment, TripPhoto, TripSyncRequest, TripSyncResponse, AuthResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, Invite, LlmConfigInput, LlmConfigStatus, Member, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
+  AppId, Attachment, ChangePasswordInput, PasswordResetLink, ResetPasswordInput, TripPhoto, TripSyncRequest, TripSyncResponse, AuthResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, Invite, LlmConfigInput, LlmConfigStatus, Member, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
 } from "@coperoco/shared";
 
 const TOKEN_KEY = "coperoco:session";
@@ -56,6 +56,10 @@ async function download(path: string): Promise<Blob> {
 
 export const api = {
   register: (c: RegisterInput) => request<AuthResponse>("POST", "/auth/register", c),
+  resetInfo: (code: string) => request<{ username: string }>("GET", `/auth/reset/${encodeURIComponent(code)}`),
+  resetPassword: (b: ResetPasswordInput) => request<AuthResponse>("POST", "/auth/reset", b),
+  changePassword: (b: ChangePasswordInput) => request<{ ok: true }>("POST", "/me/password", b),
+  resetMemberPassword: (id: string, memberId: string) => request<PasswordResetLink>("POST", `/groups/${id}/members/${memberId}/reset-password`),
   signupInvites: () => request<SignupInvite[]>("GET", "/signup-invites"),
   createSignupInvite: () => request<SignupInvite>("POST", "/signup-invites"),
   login: (c: Credentials) => request<AuthResponse>("POST", "/auth/login", c),

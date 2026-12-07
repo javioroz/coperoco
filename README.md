@@ -102,6 +102,15 @@ recuperar el acceso a la plataforma si nadie tiene invitaciones disponibles.
 
 `dc` es un alias de `docker compose -f deploy/docker-compose.prod.yml --env-file .env` (ver *Despliegue en VPS*).
 
+### Sesiones y contraseñas
+
+- Una sesión caduca a los **90 días sin usarse** (se renueva al usarla; el servidor limpia las caducadas).
+- Cualquiera puede **cambiar su contraseña** desde el menú de usuario (cierra las sesiones de sus otros dispositivos).
+- **Recuperar una contraseña** (no hay email): el **creador de un grupo** pulsa *Restablecer contraseña* junto a un miembro en los ajustes del grupo y le pasa el enlace
+  `/reset/CÓDIGO`. Es de un solo uso, caduca en 1 hora, al usarlo se cierran todas las sesiones de esa cuenta y se guarda quién lo generó (`password_resets.created_by`).
+  Ten en cuenta que quien tenga el enlace puede entrar en esa cuenta: hay que pasárselo solo a su dueño.
+- Si nadie del grupo puede hacerlo, desde el servidor: `dc exec api npm run reset-password USUARIO [minutos]` (en desarrollo: `npm run reset-password -w @coperoco/api USUARIO`).
+
 ### Límites
 
 Intentos por IP (en memoria, se reinician con la API): 10 logins cada 15 min y 10 registros por hora.
@@ -168,9 +177,6 @@ gunzip -c ~/backups/db-FECHA.sql.gz | dc exec -T db psql -U coperoco coperoco   
 
 ## Pendiente / ideas
 
-- Iconos PNG 192/512 (ahora SVG) para mejor instalabilidad en Android/iOS.
-- Caducidad de sesiones y recuperación de contraseña.
 - Programar la copia de seguridad diaria (cron) y copiarla fuera del servidor.
 - Limpieza de marcas de borrado (items/gastos) e invitaciones caducadas.
-- ViajesCo: solo tiene el esqueleto (grupos, invitaciones, miembros).
 - FavoresCo: soportar APIs que no sean compatibles con OpenAI (p. ej. Anthropic), y un historial de qué se envió a la IA.

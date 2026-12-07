@@ -1,7 +1,8 @@
 import rateLimit from "@fastify/rate-limit";
 import Fastify from "fastify";
 import { ZodError } from "zod";
-import { migrate } from "./db.js";
+import { SESSION_DAYS } from "./auth.js";
+import { migrate, pool } from "./db.js";
 import { routes } from "./routes.js";
 
 // trustProxy: la API solo es accesible a través de Caddy, que fija X-Forwarded-For con la IP real del cliente.
@@ -29,4 +30,16 @@ app.get("/api/health", async () => ({ ok: true }));
 app.register(routes, { prefix: "/api" });
 
 await migrate();
+
+// Limpieza periódica: sesiones caducadas y enlaces de restablecimiento viejos
+const sweep = async () => {
+  try {
+    await pool.query("DELETE FROM sessions WHERE last_used_at < now() - make_interval(days => $1::int)", [SESSION_DAYS]);
+    await pool.query("DELETE FROM password_resets WHERE expires_at < now() - interval '1 day' OR used_at < now() - interval '1 day'");
+  } catch (e) {
+    app.log.error(e);
+  }
+};
+void sweep();
+setInterval(sweep, 6 * 3600 * 1000).unref();
 await app.listen({ port: Number(process.env.PORT ?? 3000), host: "0.0.0.0" });

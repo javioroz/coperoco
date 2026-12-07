@@ -13,6 +13,25 @@ export const registerSchema = credentialsSchema.extend({
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
+/** Restablecer contraseña con un enlace de un solo uso. */
+export const resetPasswordSchema = z.object({
+  code: z.string().trim().toUpperCase().min(8).max(64),
+  password: credentialsSchema.shape.password,
+});
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+/** Cambiar la propia contraseña (estando dentro). */
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(200),
+  newPassword: credentialsSchema.shape.password,
+});
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+/** Enlace de restablecimiento que genera el creador de un grupo para un miembro. */
+export interface PasswordResetLink {
+  code: string;
+  expiresAt: number;
+  username: string;
+}
+
 /** Invitación de plataforma creada por un usuario. */
 export interface SignupInvite {
   code: string;

@@ -23,6 +23,7 @@ import { bearer, createSession, destroySession, hashPassword, requireMember, req
 import { newInviteCode } from "./codes.js";
 import { favorcoRoutes } from "./favorco.js";
 import { viajecoRoutes } from "./viajeco.js";
+import { privatePasswordRoutes, publicPasswordRoutes } from "./passwords.js";
 import { pool } from "./db.js";
 
 const uuidParam = z.object({ id: z.string().uuid() });
@@ -103,6 +104,8 @@ export async function routes(app: FastifyInstance) {
     return res;
   });
 
+  await app.register(publicPasswordRoutes); // enlaces de restablecimiento de contraseña
+
   app.post("/auth/logout", async (req) => {
     const t = bearer(req);
     if (t) await destroySession(t);
@@ -112,6 +115,7 @@ export async function routes(app: FastifyInstance) {
   app.register(async (priv) => {
     priv.addHook("preHandler", requireUser);
     await priv.register(favorcoRoutes); // FavoresCo: favores + configuración de IA
+    await priv.register(privatePasswordRoutes); // cambiar contraseña / restablecer la de un miembro
     await priv.register(viajecoRoutes); // ViajesCo: viajes + adjuntos
 
     priv.get("/me", async (req) => req.user);

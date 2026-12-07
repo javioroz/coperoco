@@ -3,6 +3,9 @@ import { promisify } from "node:util";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { pool } from "./db.js";
 
+/** Una sesión caduca tras tantos días sin usarse. */
+export const SESSION_DAYS = 90;
+
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
 export async function hashPassword(password: string) {
@@ -19,7 +22,7 @@ export async function verifyPassword(password: string, stored: string) {
   return timingSafeEqual(actual, expected);
 }
 
-const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
 export async function createSession(userId: string) {
   const token = randomBytes(32).toString("base64url");
@@ -46,11 +49,15 @@ declare module "fastify" {
 export async function requireUser(req: FastifyRequest, reply: FastifyReply) {
   const token = bearer(req);
   if (!token) return reply.code(401).send({ error: "no autenticado" });
+  const hash = sha256(token);
   const { rows } = await pool.query(
-    `SELECT u.id, u.username FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1`,
-    [sha256(token)],
+    `SELECT u.id, u.username FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = $1 AND s.last_used_at > now() - make_interval(days => $2::int)`,
+    [hash, SESSION_DAYS],
   );
   if (!rows[0]) return reply.code(401).send({ error: "sesión inválida" });
+  // Renueva la caducidad (como mucho una vez al día, para no escribir en cada petición)
+  await pool.query("UPDATE sessions SET last_used_at = now() WHERE token_hash = $1 AND last_used_at < now() - interval '1 day'", [hash]);
   req.user = rows[0];
 }
 

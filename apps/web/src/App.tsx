@@ -5,6 +5,7 @@ import GroupPage from "./pages/GroupPage";
 import GroupsPage from "./pages/GroupsPage";
 import JoinPage from "./pages/JoinPage";
 import LoginPage from "./pages/LoginPage";
+import ResetPage from "./pages/ResetPage";
 
 export default function App() {
   const { session } = useAuth();
@@ -13,6 +14,7 @@ export default function App() {
     return (
       <main>
         <Routes>
+          <Route path="/reset/:code" element={<ResetPage />} />
           <Route path="*" element={<LoginPage />} />
         </Routes>
       </main>
@@ -23,6 +25,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<GroupsPage />} />
       <Route path="/join/:code" element={<JoinPage />} />
+      <Route path="/reset/:code" element={<main><ResetPage /></main>} />
       <Route path="/g/:id" element={<GroupPage />} />
       <Route path="/g/:id/:appId/:subId?" element={<AppPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />

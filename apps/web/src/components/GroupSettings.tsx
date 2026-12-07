@@ -19,6 +19,8 @@ export default function GroupSettings({ groupId, open, onClose }: { groupId: str
   const [saveMsg, setSaveMsg] = useState("");
   const [members, setMembers] = useState<Member[] | null>(null);
   const [membersError, setMembersError] = useState(false);
+  const [resetLink, setResetLink] = useState<{ name: string; url: string } | null>(null);
+  const [resetCopied, setResetCopied] = useState(false);
   const [newMember, setNewMember] = useState("");
   const [memberError, setMemberError] = useState("");
   const [invite, setInvite] = useState("");
@@ -63,6 +65,21 @@ export default function GroupSettings({ groupId, open, onClose }: { groupId: str
     setMemberError("");
     try { await api.addMember(groupId, { id: crypto.randomUUID(), name: newMember }); setNewMember(""); loadMembers(); }
     catch (err) { setMemberError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "Necesitas conexión"); }
+  }
+
+  async function resetPassword(m: Member) {
+    if (!confirm(`¿Generar un enlace para restablecer la contraseña de ${m.name}? Se cerrarán sus sesiones al usarlo.`)) return;
+    setMemberError(""); setResetCopied(false);
+    try {
+      const { code } = await api.resetMemberPassword(groupId, m.id);
+      setResetLink({ name: m.name, url: `${location.origin}/reset/${code}` });
+    } catch (err) { setMemberError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "Necesitas conexión"); }
+  }
+  async function shareReset() {
+    if (!resetLink) return;
+    if (navigator.share) { try { await navigator.share({ title: "Restablecer contraseña de CoPeroCo", url: resetLink.url }); return; } catch { /* cancelado */ } }
+    await navigator.clipboard?.writeText(resetLink.url);
+    setResetCopied(true);
   }
 
   async function createInvite() {
@@ -122,7 +139,10 @@ export default function GroupSettings({ groupId, open, onClose }: { groupId: str
             <li key={m.id}>
               <span>{m.name} {m.role === "owner" && "👑"}{!m.userId && <small className="muted"> · sin cuenta</small>}</span>
               {isOwner && m.userId !== session?.user.id && (
-                <button className="danger small" onClick={() => removeMember(m)}>Quitar</button>
+                <span className="row" style={{ margin: 0 }}>
+                  {m.userId && <button className="small" onClick={() => resetPassword(m)}>Restablecer contraseña</button>}
+                  <button className="danger small" onClick={() => removeMember(m)}>Quitar</button>
+                </span>
               )}
             </li>
           ))}
@@ -132,6 +152,14 @@ export default function GroupSettings({ groupId, open, onClose }: { groupId: str
           <button>Añadir</button>
         </form>
         {memberError && <p className="error">{memberError}</p>}
+        {resetLink && (
+          <div className="card">
+            <p style={{ margin: 0 }}>Enlace para que <strong>{resetLink.name}</strong> elija una contraseña nueva:</p>
+            <code>{resetLink.url}</code>
+            <p className="muted" style={{ margin: 0 }}><small>Un solo uso; caduca en 1 hora. Pásaselo solo a esa persona: con él se puede entrar en su cuenta.</small></p>
+            <button onClick={shareReset}>{resetCopied ? "¡Copiado!" : typeof navigator.share === "function" ? "Compartir" : "Copiar enlace"}</button>
+          </div>
+        )}
       </section>
 
       {APPS.map((a) => a.Settings && <a.Settings key={a.id} groupId={groupId} open={open} isOwner={isOwner} />)}

@@ -8,6 +8,7 @@
     "start": "tsx src/index.ts",
     "typecheck": "tsc -p .",
     "invite": "tsx src/cli/invite.ts",
+    "reset-password": "tsx src/cli/reset-password.ts",
     "test": "node --import tsx --test src/*.test.ts"
   },
   "dependencies": {
