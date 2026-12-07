@@ -168,15 +168,46 @@ dc exec api npm run invite -w @coperoco/api
 
 **Actualizar:** `cd ~/coperoco && git pull && dc up -d --build` (las migraciones se aplican solas al arrancar la API).
 
-**Copia de seguridad** (los datos solo existen en el volumen de Postgres del servidor):
+### Copias de seguridad
+
+Los datos solo existen en el volumen de Postgres del servidor, así que hay un script (`deploy/backup.sh`) pensado para ejecutarse **cada hora por cron**:
+
+- Crea la copia del día **una sola vez** (volcado comprobado: si falla o queda a medias, no se guarda) y una **semanal** cada 7 días.
+- **Retención: 7 diarias + 7 semanales**, en el VPS y en la otra máquina.
+- Siempre se guarda en local (`~/backups`) y **además se envía por SSH a otra máquina**. Si esa máquina no está encendida, no pasa nada: las copias quedan en el VPS y
+  se envían todas las pendientes en la primera ejecución en que responda. Solo se escribe en el log al cambiar de estado (no una línea por hora).
+- Guarda también una copia del `.env` (`env.backup`): contiene `SECRETS_KEY`, sin la cual las claves de IA guardadas en la base de datos no se pueden descifrar.
+- **Las copias no van cifradas** (el volcado incluye los hashes de contraseñas, los adjuntos y el `.env`): protege bien la máquina de destino.
+
+**Puesta en marcha** (en el VPS):
 
 ```bash
-dc exec -T db pg_dump -U coperoco coperoco | gzip > ~/backups/db-$(date +%F).sql.gz
-gunzip -c ~/backups/db-FECHA.sql.gz | dc exec -T db psql -U coperoco coperoco     # restaurar
+# 1) clave SSH sin contraseña para enviar a la otra máquina (que necesita tener rsync instalado)
+ssh-keygen -t ed25519 -N "" -f ~/.ssh/coperoco_backup
+ssh-copy-id -i ~/.ssh/coperoco_backup.pub usuario@otra-maquina
+
+# 2) añade al .env del proyecto
+#    BACKUP_REMOTE=usuario@otra-maquina:/ruta/coperoco-backups
+#    BACKUP_SSH_KEY=/home/TU_USUARIO/.ssh/coperoco_backup
+#    (opcional: BACKUP_DIR=/ruta/local, BACKUP_SSH_PORT=2222)
+
+# 3) prueba y programa (crontab -e)
+~/coperoco/deploy/backup.sh && ~/coperoco/deploy/backup.sh --status
+17 * * * * ~/coperoco/deploy/backup.sh >/dev/null 2>&1       # el log queda en ~/backups/backup.log
 ```
+
+Sin `BACKUP_REMOTE` solo se hacen copias locales. `deploy/backup.sh --status` muestra la última copia, el último envío y cuántas copias quedan pendientes de enviar.
+
+**Restaurar** (una copia que nunca se ha restaurado no es de fiar: prueba de vez en cuando con `--test`):
+
+```bash
+deploy/restore.sh --test              # restaura la última copia en una base temporal y comprueba que hay datos (no toca la real)
+deploy/restore.sh [archivo.sql.gz]    # SUSTITUYE la base real por la copia (pide confirmación; para y vuelve a arrancar la API)
+```
+
+Si el VPS se pierde: instala Docker, clona el repo, copia el `.env` desde `env.backup`, `dc up -d db`, y `deploy/restore.sh archivo.sql.gz` con una copia de la otra máquina; después `dc up -d --build`.
 
 ## Pendiente / ideas
 
-- Programar la copia de seguridad diaria (cron) y copiarla fuera del servidor.
 - Limpieza de marcas de borrado (items/gastos) e invitaciones caducadas.
 - FavoresCo: soportar APIs que no sean compatibles con OpenAI (p. ej. Anthropic), y un historial de qué se envió a la IA.
