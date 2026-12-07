@@ -377,20 +377,20 @@ export async function routes(app: FastifyInstance) {
         for (const c of changes) {
           // LWW: solo gana si es más reciente. Un gasto no puede cambiar de grupo ni de fecha de creación.
           await client.query(
-            `INSERT INTO expenses (id, group_id, description, amount_cents, paid_by, shared_by, category, date, created_at, deleted, updated_at)
-             VALUES ($1,$2,$3,$4,$5,$6::uuid[],$7,$8,$9,$10,$11)
+            `INSERT INTO expenses (id, group_id, description, amount_cents, paid_by, shared_by, category, date, created_at, deleted, updated_at, split, shares)
+             VALUES ($1,$2,$3,$4,$5,$6::uuid[],$7,$8,$9,$10,$11,$12,$13::jsonb)
              ON CONFLICT (id) DO UPDATE SET
                description = EXCLUDED.description, amount_cents = EXCLUDED.amount_cents, paid_by = EXCLUDED.paid_by,
-               shared_by = EXCLUDED.shared_by, category = EXCLUDED.category, date = EXCLUDED.date,
+               shared_by = EXCLUDED.shared_by, split = EXCLUDED.split, shares = EXCLUDED.shares, category = EXCLUDED.category, date = EXCLUDED.date,
                deleted = EXCLUDED.deleted, updated_at = EXCLUDED.updated_at, seq = nextval('expenses_seq')
              WHERE expenses.group_id = EXCLUDED.group_id AND expenses.updated_at < EXCLUDED.updated_at`,
-            [c.id, id, c.description, c.amountCents, c.paidBy, c.sharedBy, c.category, c.date, c.createdAt, c.deleted, c.updatedAt],
+            [c.id, id, c.description, c.amountCents, c.paidBy, c.sharedBy, c.category, c.date, c.createdAt, c.deleted, c.updatedAt, c.split, JSON.stringify(c.shares)],
           );
         }
 
         const { rows } = await client.query(
           `SELECT id, description, amount_cents AS "amountCents", paid_by AS "paidBy", shared_by AS "sharedBy",
-                  category, date, created_at AS "createdAt", deleted, updated_at AS "updatedAt", seq
+                  split, shares, category, date, created_at AS "createdAt", deleted, updated_at AS "updatedAt", seq
            FROM expenses WHERE group_id = $1 AND (seq > $2 OR id = ANY($3::uuid[])) ORDER BY seq`,
           [id, since, changes.map((c) => c.id)],
         );

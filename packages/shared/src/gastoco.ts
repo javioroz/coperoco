@@ -1,10 +1,15 @@
 // Lógica de dominio de GastosCo. Todo en CÉNTIMOS (enteros) para evitar errores de coma flotante.
 
+export type SplitMode = "equal" | "shares" | "amounts";
+
 export interface ExpenseLike {
   id: string;
   amountCents: number;
   paidBy: string;
   sharedBy: string[];
+  /** Cómo se reparte: a partes iguales (por defecto), por partes (pesos enteros) o por importes (céntimos por persona). */
+  split?: SplitMode;
+  shares?: Record<string, number>;
   category?: string;
   deleted?: boolean;
 }
@@ -46,6 +51,33 @@ export function splitCents(total: number, ids: string[], seed = ""): Map<string,
   return new Map(sorted.map((id, i) => [id, base + ((i - offset + n) % n < rem ? 1 : 0)]));
 }
 
+/**
+ * Reparte `total` céntimos en proporción a pesos enteros. Cada uno recibe floor(total·peso/suma) y los
+ * céntimos sobrantes van a quienes tienen mayor resto (empates deterministas según `seed`).
+ * Con pesos = céntimos y suma = total el reparto es exacto (modo "por importes").
+ */
+export function splitWeighted(total: number, weights: Map<string, number>, seed = ""): Map<string, number> {
+  const entries = [...weights].filter(([, w]) => w > 0).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const W = entries.reduce((s, [, w]) => s + w, 0);
+  if (W === 0) return new Map();
+  const parts = entries.map(([id, w]) => ({ id, base: Math.floor((total * w) / W), rem: (total * w) % W }));
+  let left = total - parts.reduce((s, p) => s + p.base, 0);
+  const byRem = [...parts].sort((a, b) => b.rem - a.rem || hash(seed + a.id) - hash(seed + b.id));
+  for (const p of byRem) { if (left <= 0) break; p.base++; left--; }
+  return new Map(parts.map((p) => [p.id, p.base]));
+}
+
+/** Parte de cada persona en un gasto, según su modo de reparto. */
+export function splitExpense(e: ExpenseLike): Map<string, number> {
+  if ((e.split === "shares" || e.split === "amounts") && e.shares) {
+    const fallback = e.split === "shares" ? 1 : 0; // quien no figura: 1 parte / 0 €
+    const weights = new Map(e.sharedBy.map((id) => [id, e.shares![id] ?? fallback]));
+    const out = splitWeighted(e.amountCents, weights, e.id);
+    if (out.size) return out;
+  }
+  return splitCents(e.amountCents, e.sharedBy, e.id);
+}
+
 /** Saldo por persona en céntimos. Positivo = le deben; negativo = debe. La suma es siempre 0. */
 export function computeBalances(expenses: ExpenseLike[]): Map<string, number> {
   const balances = new Map<string, number>();
@@ -53,7 +85,7 @@ export function computeBalances(expenses: ExpenseLike[]): Map<string, number> {
   for (const e of expenses) {
     if (e.deleted) continue;
     add(e.paidBy, e.amountCents);
-    for (const [id, share] of splitCents(e.amountCents, e.sharedBy, e.id)) add(id, -share);
+    for (const [id, share] of splitExpense(e)) add(id, -share);
   }
   return balances;
 }
@@ -143,7 +175,7 @@ export function spendingByMember(expenses: ExpenseLike[]): Map<string, number> {
   const out = new Map<string, number>();
   for (const e of expenses) {
     if (!isSpending(e)) continue;
-    for (const [id, share] of splitCents(e.amountCents, e.sharedBy, e.id)) out.set(id, (out.get(id) ?? 0) + share);
+    for (const [id, share] of splitExpense(e)) out.set(id, (out.get(id) ?? 0) + share);
   }
   return out;
 }

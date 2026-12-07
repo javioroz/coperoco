@@ -132,13 +132,20 @@ export const expenseSchema = z.object({
   paidBy: z.string().uuid(),
   /** ids de usuario entre los que se reparte (a partes iguales) */
   sharedBy: z.array(z.string().uuid()).min(1).max(100).refine((a) => new Set(a).size === a.length, "duplicados"),
+  /** Modo de reparto. */
+  split: z.enum(["equal", "shares", "amounts"]).default("equal"),
+  /** "shares": partes (enteros ≥ 1) por persona; "amounts": céntimos por persona (suman `amountCents`). */
+  shares: z.record(z.string().uuid(), z.number().int().min(0).max(1_000_000_000)).default({}),
   category: z.string().max(16),
   /** Día del gasto, YYYY-MM-DD */
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   createdAt: z.number().int().nonnegative(),
   deleted: z.boolean(),
   updatedAt: z.number().int().nonnegative(),
-});
+}).refine(
+  (e) => e.split !== "amounts" || (Object.values(e.shares).reduce((a, b) => a + b, 0) === e.amountCents && Object.keys(e.shares).every((id) => e.sharedBy.includes(id))),
+  { message: "los importes deben sumar el total" },
+);
 export type Expense = z.infer<typeof expenseSchema>;
 
 export const expenseSyncRequestSchema = z.object({

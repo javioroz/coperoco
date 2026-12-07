@@ -1,3 +1,4 @@
+import type { SplitMode } from "@coperoco/shared";
 import { api } from "../../api";
 import { db } from "../../db";
 
@@ -49,13 +50,15 @@ export interface ExpenseInput {
   amountCents: number;
   paidBy: string;
   sharedBy: string[];
+  split?: SplitMode;
+  shares?: Record<string, number>;
   category: string;
   date: string; // YYYY-MM-DD
 }
 
 export const addExpense = (groupId: string, e: ExpenseInput) =>
   db.expenses.add({
-    ...e, id: crypto.randomUUID(), groupId, createdAt: Date.now(), deleted: false, updatedAt: Date.now(), dirty: 1,
+    split: "equal", shares: {}, ...e, id: crypto.randomUUID(), groupId, createdAt: Date.now(), deleted: false, updatedAt: Date.now(), dirty: 1,
   });
 
 export const updateExpense = (id: string, patch: Partial<ExpenseInput & { deleted: boolean }>) =>

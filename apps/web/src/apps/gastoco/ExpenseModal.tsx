@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { splitCents, splitWeighted, type SplitMode } from "@coperoco/shared";
 import EmojiPicker from "../../components/EmojiPicker";
 import Modal from "../../components/Modal";
 import type { LocalExpense, LocalMember } from "../../db";
@@ -45,12 +46,49 @@ function ExpenseForm({ target, groupId, me, members, nameOf, onClose, onSaved }:
   const [date, setDate] = useState(editing?.date ?? todayISO());
   const [paidBy, setPaidBy] = useState(editing?.paidBy ?? me);
   const [sharedBy, setSharedBy] = useState<Set<string>>(new Set(editing?.sharedBy ?? candidates));
+  const [split, setSplit] = useState<SplitMode>(editing?.split ?? "equal");
+  // Partes por persona (modo "por partes"; por defecto 1)
+  const [parts, setParts] = useState<Record<string, number>>(editing?.split === "shares" ? { ...editing.shares } : {});
+  // Importes escritos a mano (modo "por importes"); lo que no se ha tocado se muestra como el reparto igualitario
+  const [amountTexts, setAmountTexts] = useState<Record<string, string>>(
+    editing?.split === "amounts" ? Object.fromEntries(Object.entries(editing.shares).map(([id, c]) => [id, (c / 100).toFixed(2)])) : {},
+  );
   const [error, setError] = useState("");
+
+  const amountCents = parseAmountToCents(amountText);
+  const selected = candidates.filter((id) => sharedBy.has(id));
+  const allSelected = sharedBy.size === candidates.length;
+  const partsOf = (id: string) => parts[id] ?? 1;
+
+  // Al cambiar el importe o las personas, los importes escritos a mano dejan de ser válidos: se recalculan
+  const resetAmounts = () => setAmountTexts({});
+  const prev = useRef({ amountCents, sharedBy });
+  useEffect(() => {
+    if (prev.current.amountCents !== amountCents || prev.current.sharedBy !== sharedBy) resetAmounts();
+    prev.current = { amountCents, sharedBy };
+  }, [amountCents, sharedBy]);
 
   const toggle = (id: string) =>
     setSharedBy((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const toggleAll = () => setSharedBy(allSelected ? new Set() : new Set(candidates));
+  const setPart = (id: string, n: number) => setParts((p) => ({ ...p, [id]: Math.min(99, Math.max(1, n)) }));
 
-  const amountCents = parseAmountToCents(amountText);
+  // Reparto sugerido según el modo (también es lo que se muestra en "por importes" hasta que se edita)
+  const equalShares = amountCents ? splitCents(amountCents, selected) : new Map<string, number>();
+  const sharesPreview = amountCents ? splitWeighted(amountCents, new Map(selected.map((id) => [id, partsOf(id)]))) : new Map<string, number>();
+  const amountText_ = (id: string) => amountTexts[id] ?? (amountCents ? (equalShares.get(id)! / 100).toFixed(2) : "");
+  const amountsCents = (): Record<string, number> | null => {
+    const out: Record<string, number> = {};
+    for (const id of selected) {
+      const t = amountText_(id).trim();
+      if (t === "") { out[id] = 0; continue; }
+      const c = /^\d+([.,]\d{1,2})?$/.test(t) ? Math.round(parseFloat(t.replace(",", ".")) * 100) : NaN;
+      if (Number.isNaN(c)) return null;
+      out[id] = c;
+    }
+    return out;
+  };
+  const amountsSum = split === "amounts" ? Object.values(amountsCents() ?? {}).reduce((a, b) => a + b, 0) : 0;
   const preview = amountCents && sharedBy.size ? Math.ceil(amountCents / sharedBy.size) : null;
 
   async function submit(e: FormEvent) {
@@ -58,9 +96,21 @@ function ExpenseForm({ target, groupId, me, members, nameOf, onClose, onSaved }:
     if (!description.trim()) return setError("Escribe una descripción");
     if (!amountCents) return setError("Importe no válido (ej. 12,50)");
     if (sharedBy.size === 0) return setError("Elige al menos una persona para repartir");
+    let shares: Record<string, number> = {};
+    if (split === "shares") shares = Object.fromEntries(selected.map((id) => [id, partsOf(id)]));
+    if (split === "amounts") {
+      const a = amountsCents();
+      if (!a) return setError("Algún importe no es válido (ej. 12,50)");
+      const sum = Object.values(a).reduce((x, y) => x + y, 0);
+      if (sum !== amountCents) {
+        alert(`El importe total es: ${(amountCents / 100).toFixed(2)}€ y tus importes divididos suman: ${(sum / 100).toFixed(2)}€`);
+        return;
+      }
+      shares = a;
+    }
     const data = {
       description: description.trim(), amountCents, paidBy, category, date,
-      sharedBy: candidates.filter((id) => sharedBy.has(id)),
+      sharedBy: selected, split, shares,
     };
     if (editing) await updateExpense(editing.id, data);
     else await addExpense(groupId, data);
@@ -98,22 +148,52 @@ function ExpenseForm({ target, groupId, me, members, nameOf, onClose, onSaved }:
 
       <div className="field">
         <div className="row between" style={{ margin: 0 }}>
-          <span>Pagado para</span>
-          <button type="button" className="link" onClick={() => setSharedBy(sharedBy.size === candidates.length ? new Set() : new Set(candidates))}>
-            {sharedBy.size === candidates.length ? "Ninguno" : "Todos"}
-          </button>
+          <label className="select-all">
+            <input
+              type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Seleccionar todos"
+              ref={(el) => { if (el) el.indeterminate = sharedBy.size > 0 && !allSelected; }}
+            />
+            <span>Dividir</span>
+          </label>
+          <select value={split} onChange={(e) => setSplit(e.target.value as SplitMode)} aria-label="Cómo dividir" className="split-mode">
+            <option value="equal">A partes iguales</option>
+            <option value="shares">Por partes</option>
+            <option value="amounts">Por importes</option>
+          </select>
         </div>
         <ul className="check-list">
           {candidates.map((id) => (
-            <li key={id}>
+            <li key={id} className="split-row">
               <label>
                 <input type="checkbox" checked={sharedBy.has(id)} onChange={() => toggle(id)} />
                 <span>{label(id)}</span>
               </label>
+              {split === "shares" && sharedBy.has(id) && (
+                <span className="stepper">
+                  <button type="button" className="icon-btn" aria-label="Menos" disabled={partsOf(id) <= 1} onClick={() => setPart(id, partsOf(id) - 1)}>−</button>
+                  <span className="stepper-n">{partsOf(id)}</span>
+                  <button type="button" className="icon-btn" aria-label="Más" onClick={() => setPart(id, partsOf(id) + 1)}>+</button>
+                </span>
+              )}
+              {split === "amounts" && sharedBy.has(id) && (
+                <span className="amount-box">
+                  <input
+                    inputMode="decimal" aria-label={`Importe de ${nameOf(id)}`} value={amountText_(id)}
+                    onChange={(e) => setAmountTexts((t) => ({ ...t, [id]: e.target.value }))}
+                  />
+                  <span className="muted">€</span>
+                </span>
+              )}
             </li>
           ))}
         </ul>
-        {preview && <p className="muted"><small>≈ {eur(preview)} por persona</small></p>}
+        {split === "equal" && preview && <p className="muted"><small>≈ {eur(preview)} por persona</small></p>}
+        {split === "shares" && amountCents && selected.length > 0 && (
+          <p className="muted"><small>{selected.map((id) => `${nameOf(id)}: ${eur(sharesPreview.get(id) ?? 0)}`).join(" · ")}</small></p>
+        )}
+        {split === "amounts" && amountCents && (
+          <p className={amountsSum === amountCents ? "muted" : "error"}><small>Suman {eur(amountsSum)} de {eur(amountCents)}</small></p>
+        )}
       </div>
 
       {error && <p className="error">{error}</p>}

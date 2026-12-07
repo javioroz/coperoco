@@ -310,3 +310,11 @@ textarea { width: 100%; padding: .7rem; border: 1px solid var(--line); border-ra
 .person-row { display: flex; gap: .5rem; align-items: center; }
 .person-row input:not([type=radio]) { flex: 1; min-width: 0; }
 input[type=radio] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.select-all { display: flex; gap: .6rem; align-items: center; font-weight: 600; }
+.split-mode { width: auto; flex: none; }
+.split-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.stepper { display: inline-flex; align-items: center; gap: .25rem; flex: none; }
+.stepper .icon-btn { font-size: 1.2rem; width: 32px; height: 32px; }
+.stepper-n { min-width: 1.5rem; text-align: center; font-weight: 600; }
+.amount-box { display: inline-flex; align-items: center; gap: .25rem; flex: none; }
+.amount-box input { width: 5.5rem; text-align: right; }

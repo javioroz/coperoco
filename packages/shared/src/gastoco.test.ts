@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { computeBalances, minimalTransfers, SETTLEMENT_CATEGORY, spendingByCategory, spendingByMember, splitCents, type ExpenseLike, type Transfer } from "./gastoco.js";
+import { splitExpense, splitWeighted, computeBalances, minimalTransfers, SETTLEMENT_CATEGORY, spendingByCategory, spendingByMember, splitCents, type ExpenseLike, type Transfer } from "./gastoco.js";
 
 const sum = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);
 /** Aplica las transferencias a los saldos: todos deben quedar a 0. */
@@ -147,4 +147,25 @@ test("las liquidaciones sí cuentan para los saldos", () => {
   const b = computeBalances([{ id: "6", amountCents: 2500, paidBy: "B", sharedBy: ["A"], category: SETTLEMENT_CATEGORY }]);
   assert.equal(b.get("B"), 2500);
   assert.equal(b.get("A"), -2500);
+});
+
+test("splitWeighted: reparto por partes con céntimos sobrantes, suma exacta", () => {
+  const m = splitWeighted(1000, new Map([["a", 1], ["b", 2], ["c", 3]]), "x");
+  assert.equal([...m.values()].reduce((s, v) => s + v, 0), 1000);
+  assert.equal(m.get("c"), 500);
+  assert.equal(m.get("b"), 333 + (m.get("b")! - 333)); // 333 o 334
+  assert.ok([333, 334].includes(m.get("b")!));
+  assert.ok([166, 167].includes(m.get("a")!));
+});
+
+test("splitExpense: por importes devuelve exactamente lo indicado", () => {
+  const m = splitExpense({ id: "e", amountCents: 2250, paidBy: "a", sharedBy: ["a", "b"], split: "amounts", shares: { a: 1000, b: 1250 } });
+  assert.equal(m.get("a"), 1000);
+  assert.equal(m.get("b"), 1250);
+});
+
+test("splitExpense: sin modo es a partes iguales", () => {
+  const m = splitExpense({ id: "e", amountCents: 100, paidBy: "a", sharedBy: ["a", "b"] });
+  assert.equal([...m.values()].reduce((s, v) => s + v, 0), 100);
+  assert.equal(m.size, 2);
 });
