@@ -10,7 +10,7 @@ Los grupos se comparten por invitación.
 | 🧺 **CestaCo** — lista de la compra compartida | funcional |
 | 💸 **GastosCo** — gastos compartidos (estilo Splitwise/Tricount) | funcional |
 | 🤝 **FavoresCo** — favores entre amigos, con puntuación manual o por IA | funcional |
-| ✈️ **ViajesCo** — planes de viaje en grupo | esqueleto |
+| ✈️ **ViajesCo** — planes de viaje en grupo | funcional |
 
 ## Estructura (npm workspaces)
 
@@ -65,6 +65,14 @@ El **creador del grupo** la configura en *Ajustes → Puntuación con IA* (endpo
 - **Protección SSRF**: como el endpoint lo elige un usuario, el servidor solo conecta por **HTTPS al puerto 443 de direcciones públicas**; rechaza IPs internas, localhost y redirecciones, y lo comprueba sobre la IP real de la conexión (a prueba de DNS rebinding).
   Si quieres usar un modelo **local** (p. ej. Ollama en tu red) pon `LLM_ALLOW_PRIVATE=1` en la API: **desactiva esa protección**, úsalo solo si sabes lo que haces.
 - Un favor puntuado por IA solo se vuelve a evaluar si cambias la descripción, quién lo hizo o a quién afecta.
+
+## ViajesCo: cómo funciona
+
+- Lista de viajes del grupo (emoji, nombre, destino, fechas, descripción). Cada viaje tiene tres pestañas:
+  **Resumen** (días, actividades y reservas por tipo, tareas con responsable y etiqueta, e ideas), **Itinerario** (un bloque por día; las actividades se crean
+  nuevas o desde una idea) y **Reservas** (transportes, alojamientos y otros, con código, proveedor y adjuntos).
+- Viaje, tareas, ideas, actividades y reservas son "documentos" de una única tabla (`trip_docs`) con el mismo sync local-first que el resto (LWW, borrado lógico).
+- Los **adjuntos** (PDF o imagen, máx. 5 MB, 5 por reserva) se suben al servidor (`trip_files`, en Postgres) y solo los ven los miembros del grupo. Subirlos requiere conexión.
 
 ## Cuentas: registro solo por invitación
 

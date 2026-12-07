@@ -230,3 +230,4 @@ export interface FavorEvaluation {
   comment: string;
   nickname: string;
 }
+export * from "./viajeco.js";

@@ -1,4 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
+import { useCallback, useMemo } from "react";
 import { api } from "./api";
 import { useAuth } from "./auth";
 import { db } from "./db";
@@ -25,4 +26,13 @@ export function useMe(groupId: string): string | undefined {
     async () => (await db.members.where("groupId").equals(groupId).filter((m) => m.active === 1 && m.userId === uid).first())?.id,
     [groupId, uid],
   );
+}
+
+/** Miembros activos del grupo + función para obtener el nombre (también de ex-miembros). */
+export function useGroupMembers(groupId: string) {
+  const rows = useLiveQuery(() => db.members.where("groupId").equals(groupId).toArray(), [groupId]);
+  const members = useMemo(() => (rows ?? []).filter((m) => m.active === 1), [rows]);
+  const names = useMemo(() => new Map((rows ?? []).map((m) => [m.id, m.name])), [rows]);
+  const nameOf = useCallback((id: string) => names.get(id) ?? "Ex-miembro", [names]);
+  return { members, nameOf };
 }

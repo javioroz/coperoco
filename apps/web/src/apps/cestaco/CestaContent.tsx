@@ -7,7 +7,8 @@ import { CSS } from "@dnd-kit/utilities";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { ApiError } from "../../api";
-import { CheckIcon, GripIcon, PlusIcon, SyncIcon } from "../../components/icons";
+import { CheckIcon, GripIcon, PlusIcon } from "../../components/icons";
+import SyncButton from "../../components/SyncButton";
 import { db, type LocalItem } from "../../db";
 import type { GroupContentProps } from "../registry";
 import { addItem, syncGroup, updateItem } from "./sync";
@@ -151,18 +152,11 @@ export default function CestaContent({ group, onGone }: GroupContentProps) {
     setEditing(null);
   }
 
-  const label = { idle: "Sincronizado", syncing: "Sincronizando…", offline: "Sin conexión", error: "Error al sincronizar" }[status];
   const rowProps = { editing, setEditing, onSave: saveEdit, onUpdate: change };
 
   return (
     <>
-      <div className="row between">
-        <p className="muted">{label}{pending ? ` · ${pending} pendiente(s)` : ""}</p>
-        <button className={`round-btn ${status === "syncing" ? "spin" : ""}`} onClick={sync} disabled={status === "syncing"}
-          aria-label="Sincronizar" title="Sincronizar">
-          <SyncIcon />
-        </button>
-      </div>
+      <SyncButton status={status} pending={pending ?? 0} onClick={sync} />
 
       <form onSubmit={add} className="row">
         <input placeholder="Añadir item…" value={name} onChange={(e) => setName(e.target.value)} maxLength={200} autoFocus />

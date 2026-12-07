@@ -1,14 +1,16 @@
 import type { ComponentType } from "react";
 import type { AppId, Group } from "@coperoco/shared";
 import { logos } from "../assets/logos";
-import ComingSoon from "./ComingSoon";
 import CestaContent, { CestaBadge } from "./cestaco/CestaContent";
 import FavorContent, { FavorBadge } from "./favorco/FavorContent";
 import FavorSettings from "./favorco/FavorSettings";
 import GastoContent, { GastoBadge } from "./gastoco/GastoContent";
+import ViajeContent, { ViajeBadge } from "./viajeco/ViajeContent";
 
 export interface GroupContentProps {
   group: Group;
+  /** Elemento abierto dentro de la app (/g/:id/:appId/:subId), p. ej. un viaje. */
+  subId?: string;
   /** El grupo ya no existe / se ha perdido el acceso: volver al listado de grupos. */
   onGone: () => void;
 }
@@ -42,8 +44,8 @@ export const APPS: AppDef[] = [
     Content: FavorContent, Badge: FavorBadge, Settings: FavorSettings,
   },
   {
-    id: "viajeco", name: "ViajesCo", logo: logos.viajeco, tagline: "Planes de viaje en grupo", color: "#00CEC9", ready: false,
-    Content: ComingSoon,
+    id: "viajeco", name: "ViajesCo", logo: logos.viajeco, tagline: "Planes de viaje en grupo", color: "#00CEC9", ready: true,
+    Content: ViajeContent, Badge: ViajeBadge,
   },
 ];
 

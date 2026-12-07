@@ -22,6 +22,7 @@ import {
 import { bearer, createSession, destroySession, hashPassword, requireMember, requireUser, verifyPassword } from "./auth.js";
 import { newInviteCode } from "./codes.js";
 import { favorcoRoutes } from "./favorco.js";
+import { viajecoRoutes } from "./viajeco.js";
 import { pool } from "./db.js";
 
 const uuidParam = z.object({ id: z.string().uuid() });
@@ -111,6 +112,7 @@ export async function routes(app: FastifyInstance) {
   app.register(async (priv) => {
     priv.addHook("preHandler", requireUser);
     await priv.register(favorcoRoutes); // FavoresCo: favores + configuración de IA
+    await priv.register(viajecoRoutes); // ViajesCo: viajes + adjuntos
 
     priv.get("/me", async (req) => req.user);
 

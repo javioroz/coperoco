@@ -24,7 +24,7 @@ export default function App() {
       <Route path="/" element={<GroupsPage />} />
       <Route path="/join/:code" element={<JoinPage />} />
       <Route path="/g/:id" element={<GroupPage />} />
-      <Route path="/g/:id/:appId" element={<AppPage />} />
+      <Route path="/g/:id/:appId/:subId?" element={<AppPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

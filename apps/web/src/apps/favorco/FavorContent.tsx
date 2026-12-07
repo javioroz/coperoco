@@ -1,8 +1,9 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError } from "../../api";
-import { PlusIcon, StarIcon, SyncIcon, TrophyIcon } from "../../components/icons";
+import { PlusIcon, StarIcon, TrophyIcon } from "../../components/icons";
 import { dateLabel } from "../../dates";
+import SyncButton from "../../components/SyncButton";
 import { db, type LocalFavor } from "../../db";
 import { refreshMembers, useMe } from "../../members";
 import type { GroupContentProps } from "../registry";
@@ -77,16 +78,10 @@ export default function FavorContent({ group, onGone }: GroupContentProps) {
     return out;
   }, [favors]);
 
-  const label = { idle: "Sincronizado", syncing: "Sincronizando…", offline: "Sin conexión", error: "Error al sincronizar" }[status];
 
   return (
     <>
-      <div className="row between">
-        <p className="muted">{label}{pending ? ` · ${pending} pendiente(s)` : ""}</p>
-        <button className={`round-btn ${status === "syncing" ? "spin" : ""}`} onClick={sync} disabled={status === "syncing"} aria-label="Sincronizar" title="Sincronizar">
-          <SyncIcon />
-        </button>
-      </div>
+      <SyncButton status={status} pending={pending ?? 0} onClick={sync} />
 
       {tab === "favors" ? (
         <>

@@ -2,6 +2,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import AppTheme from "../apps/AppLayout";
+import { SyncSlotCtx } from "../components/SyncButton";
 import { getApp } from "../apps/registry";
 import Header from "../components/Header";
 import { BackIcon } from "../components/icons";
@@ -11,11 +12,12 @@ import { refreshMembers, useMe } from "../members";
 
 /** Una app (cesta, gastos…) dentro de un grupo: /g/:id/:appId */
 export default function AppPage() {
-  const { id = "", appId } = useParams();
+  const { id = "", appId, subId } = useParams();
   const app = getApp(appId);
   const nav = useNavigate();
   const group = useLiveQuery(() => db.groups.get(id), [id]);
   const me = useMe(id);
+  const [syncSlot, setSyncSlot] = useState<HTMLElement | null>(null);
   const [membersFailed, setMembersFailed] = useState(false);
 
   useEffect(() => {
@@ -30,13 +32,17 @@ export default function AppPage() {
   return (
     <AppTheme app={app}>
       <Header
-        left={<Link className="icon-btn" to={`/g/${id}`} aria-label="Volver al grupo"><BackIcon /></Link>}
+        // dentro de un elemento de la app (p. ej. un viaje) atrás vuelve a la lista de esa app
+        left={<Link className="icon-btn" to={subId ? `/g/${id}/${app.id}` : `/g/${id}`} aria-label={subId ? `Volver a ${app.name}` : "Volver al grupo"}><BackIcon /></Link>}
         title={<span className="brand"><img src={app.logo} alt="" />{group ? `${app.name} · ${group.name}` : app.name}</span>}
+        right={<span ref={setSyncSlot} className="sync-slot" />}
       />
+      <SyncSlotCtx.Provider value={syncSlot}>
       <main>
         {group && !me && <p className="muted">{membersFailed ? "Necesitas conexión la primera vez para cargar los miembros del grupo." : "Cargando miembros…"}</p>}
-        {group && me && <app.Content group={group} onGone={() => { void db.groups.delete(id); nav("/", { replace: true }); }} />}
+        {group && me && <app.Content group={group} subId={subId} onGone={() => { void db.groups.delete(id); nav("/", { replace: true }); }} />}
       </main>
+      </SyncSlotCtx.Provider>
     </AppTheme>
   );
 }

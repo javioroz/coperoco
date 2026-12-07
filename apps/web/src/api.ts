@@ -1,5 +1,5 @@
 import type {
-  AppId, AuthResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, Invite, LlmConfigInput, LlmConfigStatus, Member, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
+  AppId, Attachment, TripSyncRequest, TripSyncResponse, AuthResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, Invite, LlmConfigInput, LlmConfigStatus, Member, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
 } from "@coperoco/shared";
 
 const TOKEN_KEY = "coperoco:session";
@@ -35,6 +35,25 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return data as T;
 }
 
+async function upload<T>(path: string, file: File): Promise<T> {
+  const token = getSession()?.token;
+  const res = await fetch(`/api${path}`, {
+    method: "POST",
+    headers: { "Content-Type": file.type, ...(token && { Authorization: `Bearer ${token}` }) },
+    body: file,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? res.statusText);
+  return data as T;
+}
+
+async function download(path: string): Promise<Blob> {
+  const token = getSession()?.token;
+  const res = await fetch(`/api${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) throw new ApiError(res.status, res.statusText);
+  return res.blob();
+}
+
 export const api = {
   register: (c: RegisterInput) => request<AuthResponse>("POST", "/auth/register", c),
   signupInvites: () => request<SignupInvite[]>("GET", "/signup-invites"),
@@ -57,5 +76,8 @@ export const api = {
   deleteLlmConfig: (id: string) => request<{ ok: true }>("DELETE", `/groups/${id}/llm`),
   evaluateFavor: (id: string, b: EvaluateFavorInput) => request<FavorEvaluation>("POST", `/groups/${id}/favors/evaluate`, b),
   syncExpenses: (id: string, body: ExpenseSyncRequest) => request<ExpenseSyncResponse>("POST", `/groups/${id}/expenses/sync`, body),
+  syncTrips: (id: string, body: TripSyncRequest) => request<TripSyncResponse>("POST", `/groups/${id}/trips/sync`, body),
+  uploadTripFile: (id: string, file: File) => upload<Attachment>(`/groups/${id}/trip-files?name=${encodeURIComponent(file.name)}`, file),
+  tripFile: (id: string, fileId: string) => download(`/groups/${id}/trip-files/${fileId}`),
   sync: (id: string, body: SyncRequest) => request<SyncResponse>("POST", `/groups/${id}/sync`, body),
 };

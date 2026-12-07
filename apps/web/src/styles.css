@@ -321,3 +321,55 @@ input[type=radio] { width: 22px; height: 22px; accent-color: var(--accent); flex
 .welcome { text-align: center; padding: 2rem 0; display: flex; flex-direction: column; gap: 1.25rem; align-items: center; }
 .welcome p { max-width: 32rem; margin: 0; line-height: 1.5; }
 .picker-logo { width: 36px; height: auto; border-radius: 8px; flex: none; }
+
+/* ---------- ViajesCo ---------- */
+.trip-head {
+  position: sticky; top: calc(52px + env(safe-area-inset-top)); z-index: 15; margin: 0 -1rem .75rem; padding: .6rem 1rem;
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  background: var(--panel); border-bottom: 1px solid var(--line); box-shadow: 0 1px 3px rgb(0 0 0 / .08);
+}
+.trip-head .exp-main { flex: 1; min-width: 0; }
+.trip-head .exp-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trip-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: .5rem; margin: .5rem 0; }
+.trip-stat { display: flex; flex-direction: column; align-items: center; padding: .6rem .25rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.trip-stat strong { font-size: 1.6rem; line-height: 1.1; color: var(--accent-text); }
+.trip-stat span { font-size: .72rem; color: var(--muted); text-align: center; }
+.trip-desc { color: var(--muted); white-space: pre-wrap; }
+.qty-chip.who { background: var(--accent); color: var(--on-accent); }
+.row select { flex: 1; min-width: 0; }
+.field.grow { flex: 1; min-width: 0; }
+.idea-card { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; padding: .7rem .9rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.idea-main { display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; width: 100%; text-align: left; background: none; color: inherit; padding: 0; }
+.act-time { min-width: 3rem; font-weight: 700; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.att-row { display: flex; flex-wrap: wrap; gap: .4rem; }
+.att-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .6rem; border-radius: 999px; background: var(--line); color: var(--fg); font-size: .85rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.att-chip svg { width: 16px; height: 16px; flex: none; }
+.att-view { width: 100%; max-height: 70vh; border: 0; border-radius: 8px; }
+iframe.att-view { height: 70vh; }
+
+/* Botón de sincronizar del header */
+.sync-slot { display: flex; }
+.sync-btn { position: relative; }
+.sync-btn.spin svg { animation: spin 1s linear infinite; }
+.sync-alert {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: .7rem; font-weight: 800; line-height: 1;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) { .sync-btn.spin svg { animation-duration: 3s; } }
+
+/* ViajesCo: mapa, ubicaciones, itinerario arrastrable */
+.trip-map { height: 260px; border-radius: 12px; border: 1px solid var(--line); margin: .5rem 0 .75rem; z-index: 0; }
+.map-empty { margin: .5rem 0 .75rem; padding: 1.25rem 1rem; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
+.map-pin {
+  display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: .85rem; border: 2px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .45);
+}
+.place-results { list-style: none; margin: .25rem 0 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.place-results li + li { border-top: 1px solid var(--line); }
+.place-results button { width: 100%; text-align: left; padding: .6rem .75rem; background: var(--panel); color: var(--fg); border-radius: 0; font-weight: 400; font-size: .9rem; }
+.day-list { min-height: 2.5rem; border-radius: 12px; }
+.day-list.over { outline: 2px dashed var(--accent); outline-offset: 2px; }
+.day-empty { padding: .5rem; text-align: center; }
+.act-card { display: flex; align-items: center; gap: .25rem; width: 100%; }
+.act-open { flex: 1; display: flex; align-items: center; gap: .5rem; min-width: 0; text-align: left; background: none; color: inherit; padding: 0; }
+.act-dragging { position: relative; z-index: 5; box-shadow: 0 6px 18px rgb(0 0 0 / .3); border-radius: 12px; opacity: .95; }

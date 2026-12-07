@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import type { Expense, Favor, Group, Item } from "@coperoco/shared";
+import type { Expense, Favor, Group, Item, TripDoc, TripDocKind, TripDocOf } from "@coperoco/shared";
 
 /** Item local: dirty=1 => hay cambios pendientes de enviar al servidor. */
 export interface LocalItem extends Item {
@@ -16,6 +16,9 @@ export interface LocalFavor extends Favor {
   groupId: string;
   dirty: 0 | 1;
 }
+/** Documento de ViajesCo (viaje, tarea, idea, actividad, reserva), con la misma semántica de `dirty`. */
+export type LocalTripDoc = TripDoc & { groupId: string; dirty: 0 | 1 };
+export type LDoc<K extends TripDocKind> = TripDocOf<K> & { groupId: string; dirty: 0 | 1 };
 /** Miembro cacheado para poder mostrar nombres sin conexión. `active=0` => ya no pertenece al grupo. */
 export interface LocalMember {
   groupId: string;
@@ -35,6 +38,7 @@ class CoPeroCoDB extends Dexie {
   items!: Table<LocalItem, string>;
   expenses!: Table<LocalExpense, string>;
   favors!: Table<LocalFavor, string>;
+  tripDocs!: Table<LocalTripDoc, string>;
   members!: Table<LocalMember, [string, string]>;
   meta!: Table<Meta, string>;
   constructor() {
@@ -57,11 +61,13 @@ class CoPeroCoDB extends Dexie {
     });
     // v6: los miembros pasan a tener nombre propio y cuenta opcional; se vuelven a descargar.
     this.version(6).stores({}).upgrade((tx) => tx.table("members").clear());
+    // v7: ViajesCo
+    this.version(7).stores({ tripDocs: "id, groupId, kind, tripId, [groupId+dirty]" });
   }
 }
 
 export const db = new CoPeroCoDB();
 
 export async function clearLocalData() {
-  await Promise.all([db.groups.clear(), db.items.clear(), db.expenses.clear(), db.favors.clear(), db.members.clear(), db.meta.clear()]);
+  await Promise.all([db.groups.clear(), db.items.clear(), db.expenses.clear(), db.favors.clear(), db.tripDocs.clear(), db.members.clear(), db.meta.clear()]);
 }
