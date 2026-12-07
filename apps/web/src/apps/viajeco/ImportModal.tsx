@@ -2,6 +2,7 @@ import { addDays, tripExportSchema, type TripExport } from "@coperoco/shared";
 import { useState, type FormEvent } from "react";
 import Modal from "../../components/Modal";
 import { todayISO } from "../../dates";
+import { autoCover } from "./cover";
 import { addDoc } from "./sync";
 
 const MAX_BYTES = 1_000_000;
@@ -43,8 +44,9 @@ function ImportForm({ groupId, onImported }: { groupId: string; onImported: (tri
     try {
       const tripId = await addDoc(groupId, "trip", null, {
         emoji: data.trip.emoji, name: data.trip.name, description: data.trip.description,
-        startDate: start, endDate: addDays(start, data.trip.days - 1),
+        startDate: start, endDate: addDays(start, data.trip.days - 1), cover: null,
       });
+      void autoCover(groupId, tripId, data.trip.name);
       for (const i of data.ideas) await addDoc(groupId, "idea", tripId, i);
       for (const { dayIndex, ...a } of data.activities) await addDoc(groupId, "activity", tripId, { ...a, day: addDays(start, dayIndex), ideaId: null });
       onImported(tripId);

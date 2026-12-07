@@ -9,6 +9,7 @@ import { GripIcon, PlusIcon } from "../../components/icons";
 import type { LDoc } from "../../db";
 import ActivityModal, { type ActivityTarget } from "./ActivityModal";
 import { fmtDay } from "./format";
+import { activityIcon } from "./icons";
 import { byPosition, positionBetween } from "./order";
 import { patchDoc } from "./sync";
 
@@ -87,8 +88,8 @@ export default function ItineraryTab({ groupId, trip, ideas, activities, onChang
           return (
             <section key={date} className="day">
               <div className="row between">
-                <h3 className="section-title" style={{ margin: 0 }}>
-                  {outside ? "Fuera de fechas" : `Día ${n + 1}`} · {fmtDay(date)}
+                <h3 className="day-title">
+                  <span className="day-chip">{outside ? "Fuera de fechas" : `Día ${n + 1}`}</span> {fmtDay(date)}
                 </h3>
                 <button className="round-btn" aria-label={`Añadir actividad el ${fmtDay(date)}`} title="Añadir actividad" onClick={() => setTarget({ day: date })}>
                   <PlusIcon />
@@ -126,7 +127,7 @@ function ActivityCard({ activity: a, onOpen }: { activity: LDoc<"activity">; onO
         <button type="button" className="act-open" onClick={onOpen}>
           <span className="act-time">{a.data.time || "—"}</span>
           <span className="exp-main">
-            <span className="exp-desc">{a.data.title}</span>
+            <span className="exp-desc"><span className="act-icon" aria-hidden="true">{activityIcon(a.data.title, a.data.location)}</span> {a.data.title}</span>
             {a.data.location && <span className="exp-detail">📍 {a.data.location}</span>}
             {a.data.description && <span className="exp-detail">{a.data.description}</span>}
           </span>

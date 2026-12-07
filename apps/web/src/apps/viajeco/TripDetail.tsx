@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarIcon, HomeIcon, SettingsIcon, TicketIcon } from "../../components/icons";
+import { CalendarIcon, HomeIcon, TicketIcon } from "../../components/icons";
 import type { LDoc, LocalTripDoc } from "../../db";
 import { useGroupMembers } from "../../members";
-import { fmtRange } from "./format";
 import BookingsTab from "./BookingsTab";
 import ItineraryTab from "./ItineraryTab";
 import SummaryTab from "./SummaryTab";
+import TripHero from "./TripHero";
 import TripModal from "./TripModal";
 import type { TripSync } from "./ViajeContent";
 import { tripContents } from "./useTrips";
@@ -22,7 +22,6 @@ export default function TripDetail({ groupId, trip, docs, ts }: { groupId: strin
   // las ideas ya añadidas al itinerario dejan de mostrarse (vuelven si se borra la actividad)
   const usedIdeas = new Set(all.activities.map((a) => a.data.ideaId));
   const contents = { ...all, ideas: all.ideas.filter((i) => !usedIdeas.has(i.id)) };
-  const d = trip.data;
   const onChange = () => void ts.sync();
 
   const tabs: { id: Tab; label: string; icon: ReactNode }[] = [
@@ -33,13 +32,7 @@ export default function TripDetail({ groupId, trip, docs, ts }: { groupId: strin
 
   return (
     <>
-      <div className="trip-head">
-        <div className="exp-main">
-          <strong>{d.emoji} {d.name}</strong>
-          <span className="exp-detail">{fmtRange(d.startDate, d.endDate)}</span>
-        </div>
-        <button className="icon-btn" aria-label="Editar viaje" onClick={() => setEditing(true)}><SettingsIcon /></button>
-      </div>
+      <TripHero trip={trip} onEdit={() => setEditing(true)} />
 
       {tab === "summary" && <SummaryTab groupId={groupId} trip={trip} {...contents} members={members} nameOf={nameOf} onChange={onChange} />}
       {tab === "itinerary" && <ItineraryTab groupId={groupId} trip={trip} {...contents} onChange={onChange} />}

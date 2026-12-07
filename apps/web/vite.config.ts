@@ -27,6 +27,12 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
         // los logos también se guardan para que la app (local-first) se vea igual sin conexión
         globPatterns: ["**/*.{js,css,html,png,ico,webmanifest}"],
+        // las portadas de los viajes (Unsplash) se guardan para verlas sin conexión
+        runtimeCaching: [{
+          urlPattern: /^https:\/\/images\.unsplash\.com\//,
+          handler: "CacheFirst",
+          options: { cacheName: "trip-covers", expiration: { maxEntries: 40, maxAgeSeconds: 60 * 24 * 3600 }, cacheableResponse: { statuses: [0, 200] } },
+        }],
       },
     }),
   ],

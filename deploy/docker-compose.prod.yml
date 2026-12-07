@@ -18,6 +18,7 @@ services:
       PORT: 3000
       DOMAIN: ${DOMAIN}   # solo para mostrar el enlace en `npm run invite`
       SECRETS_KEY: ${SECRETS_KEY}   # cifra las claves de API de los grupos (FavoresCo)
+      UNSPLASH_ACCESS_KEY: ${UNSPLASH_ACCESS_KEY:-}   # fotos de portada de ViajesCo (opcional)
   web:
     build: { context: .., dockerfile: deploy/Dockerfile.web }
     restart: unless-stopped

@@ -1,9 +1,14 @@
 import type { FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { FILE_MIMES, MAX_FILE_BYTES, tripSyncRequestSchema, type TripDoc, type TripSyncResponse } from "@coperoco/shared";
-import { requireMember } from "./auth.js";
+import { FILE_MIMES, MAX_FILE_BYTES, tripSyncRequestSchema, type TripDoc, type TripPhoto, type TripSyncResponse } from "@coperoco/shared";
+import { bearer, requireMember } from "./auth.js";
 import { pool } from "./db.js";
+
+const UNSPLASH_KEY = process.env.UNSPLASH_ACCESS_KEY;
+const UTM = "utm_source=coperoco&utm_medium=referral";
+const photoCache = new Map<string, { at: number; photos: TripPhoto[] }>();
+const PHOTO_TTL_MS = 6 * 3600 * 1000; // la API gratuita de Unsplash solo permite 50 peticiones/hora
 
 const idParam = z.object({ id: z.string().uuid() });
 
@@ -50,6 +55,44 @@ export async function viajecoRoutes(app: FastifyInstance) {
     } finally {
       client.release();
     }
+  });
+
+  // ---------- Fotos de portada (Unsplash) ----------
+  // La clave vive solo en el servidor. El cliente recibe URLs de images.unsplash.com y las enlaza directamente.
+  app.get("/groups/:id/trip-photos", {
+    config: { rateLimit: { max: 30, timeWindow: "1 hour", keyGenerator: (req: import("fastify").FastifyRequest) => bearer(req) ?? req.ip } },
+  }, async (req, reply) => {
+    const { id } = idParam.parse(req.params);
+    const { q } = z.object({ q: z.string().trim().min(1).max(100) }).parse(req.query);
+    if (!(await requireMember(req, reply, id))) return;
+    if (!UNSPLASH_KEY) return reply.code(503).send({ error: "Las fotos de portada no están configuradas en este servidor" });
+
+    const key = q.toLowerCase();
+    const hit = photoCache.get(key);
+    if (hit && Date.now() - hit.at < PHOTO_TTL_MS) return hit.photos;
+
+    const res = await fetch(
+      `https://api.unsplash.com/search/photos?per_page=9&orientation=landscape&content_filter=high&query=${encodeURIComponent(q)}`,
+      { headers: { Authorization: `Client-ID ${UNSPLASH_KEY}`, "Accept-Version": "v1" }, signal: AbortSignal.timeout(8000) },
+    ).catch(() => null);
+    if (!res?.ok) return reply.code(502).send({ error: res?.status === 403 ? "Se ha agotado el límite de búsquedas de fotos; inténtalo más tarde" : "No se pudo buscar fotos" });
+    const body = (await res.json()) as { results: { id: string; urls: { small: string; regular: string }; user: { name: string; links: { html: string } }; links: { download_location: string } }[] };
+    const photos: TripPhoto[] = body.results.map((r) => ({
+      id: r.id, thumb: r.urls.small, url: r.urls.regular, author: r.user.name,
+      authorUrl: `${r.user.links.html}?${UTM}`, downloadLocation: r.links.download_location,
+    }));
+    if (photoCache.size > 200) photoCache.clear();
+    photoCache.set(key, { at: Date.now(), photos });
+    return photos;
+  });
+
+  // Unsplash exige avisar cuando una foto se usa de verdad (descarga/selección)
+  app.post("/groups/:id/trip-photos/track", async (req, reply) => {
+    const { id } = idParam.parse(req.params);
+    const { downloadLocation } = z.object({ downloadLocation: z.string().max(300).regex(/^https:\/\/api\.unsplash\.com\/photos\/[\w-]+\/download(\?[\w=&.%-]*)?$/) }).parse(req.body);
+    if (!(await requireMember(req, reply, id))) return;
+    if (UNSPLASH_KEY) await fetch(downloadLocation, { headers: { Authorization: `Client-ID ${UNSPLASH_KEY}` }, signal: AbortSignal.timeout(8000) }).catch(() => {});
+    return { ok: true };
   });
 
   // ---------- Adjuntos ----------

@@ -89,7 +89,8 @@ function TripCard({ groupId, trip }: { groupId: string; trip: LDoc<"trip"> }) {
   const n = tripDays(d.startDate, d.endDate);
   return (
     <li>
-      <Link to={`/g/${groupId}/viajeco/${trip.id}`} className="group-card">
+      <Link to={`/g/${groupId}/viajeco/${trip.id}`} className={`group-card ${d.cover ? "has-cover" : ""}`}
+        style={d.cover ? { backgroundImage: `linear-gradient(90deg, rgb(0 0 0 / .65), rgb(0 0 0 / .2)), url("${d.cover.url}")` } : undefined}>
         <span className="group-emoji">{d.emoji}</span>
         <span className="exp-main">
           <span className="group-name">{d.name}</span>

@@ -1,5 +1,5 @@
 import type {
-  AppId, Attachment, TripSyncRequest, TripSyncResponse, AuthResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, Invite, LlmConfigInput, LlmConfigStatus, Member, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
+  AppId, Attachment, TripPhoto, TripSyncRequest, TripSyncResponse, AuthResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, Invite, LlmConfigInput, LlmConfigStatus, Member, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
 } from "@coperoco/shared";
 
 const TOKEN_KEY = "coperoco:session";
@@ -77,6 +77,8 @@ export const api = {
   evaluateFavor: (id: string, b: EvaluateFavorInput) => request<FavorEvaluation>("POST", `/groups/${id}/favors/evaluate`, b),
   syncExpenses: (id: string, body: ExpenseSyncRequest) => request<ExpenseSyncResponse>("POST", `/groups/${id}/expenses/sync`, body),
   syncTrips: (id: string, body: TripSyncRequest) => request<TripSyncResponse>("POST", `/groups/${id}/trips/sync`, body),
+  tripPhotos: (id: string, q: string) => request<TripPhoto[]>("GET", `/groups/${id}/trip-photos?q=${encodeURIComponent(q)}`),
+  trackTripPhoto: (id: string, downloadLocation: string) => request<{ ok: true }>("POST", `/groups/${id}/trip-photos/track`, { downloadLocation }),
   uploadTripFile: (id: string, file: File) => upload<Attachment>(`/groups/${id}/trip-files?name=${encodeURIComponent(file.name)}`, file),
   tripFile: (id: string, fileId: string) => download(`/groups/${id}/trip-files/${fileId}`),
   sync: (id: string, body: SyncRequest) => request<SyncResponse>("POST", `/groups/${id}/sync`, body),

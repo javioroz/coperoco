@@ -72,6 +72,9 @@ El **creador del grupo** la configura en *Ajustes → Puntuación con IA* (endpo
   **Resumen** (días, actividades y reservas por tipo, tareas con responsable y etiqueta, e ideas), **Itinerario** (un bloque por día; las actividades se crean
   nuevas o desde una idea) y **Reservas** (transportes, alojamientos y otros, con código, proveedor y adjuntos).
 - Viaje, tareas, ideas, actividades y reservas son "documentos" de una única tabla (`trip_docs`) con el mismo sync local-first que el resto (LWW, borrado lógico).
+- **Portada con foto**: al crear un viaje la app busca en Unsplash una foto con su nombre y la usa de portada (se puede cambiar en los ajustes del viaje).
+  Necesita `UNSPLASH_ACCESS_KEY` en el `.env` (clave gratuita en https://unsplash.com/developers; la cuenta de demostración permite 50 búsquedas/hora, por eso el servidor guarda
+  en caché cada búsqueda 6 h y limita 30/h por sesión). Sin clave todo funciona, solo que no hay fotos. Las fotos se enlazan desde `images.unsplash.com` con atribución al autor, como exigen sus condiciones.
 - Los **adjuntos** (PDF o imagen, máx. 5 MB, 5 por reserva) se suben al servidor (`trip_files`, en Postgres) y solo los ven los miembros del grupo. Subirlos requiere conexión.
 
 ## Cuentas: registro solo por invitación

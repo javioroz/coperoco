@@ -15,5 +15,9 @@ export function fmtRange(start: string, end: string) {
 export function fmtDateTime(s: string) {
   return new Date(s).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
+/** "2026-03-05T14:30" -> "14:30" */
+export const fmtTimePart = (s: string) => s.slice(11, 16);
+/** "2026-03-05T14:30" -> "jue 5 mar" */
+export const fmtDatePart = (s: string) => fmtDay(s.slice(0, 10));
 export const isUrl = (s: string) => /^https?:\/\/\S+$/i.test(s.trim());
 export const TRIP_EMOJIS = ["✈️", "🏖️", "🏔️", "🚆", "🚗", "🏕️", "🗺️", "🧳", "🌍", "🏝️", "⛵", "🎿", "🚲", "🍹", "📸", "🏛️"];

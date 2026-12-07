@@ -2,6 +2,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import AppTheme from "../apps/AppLayout";
+import { HeroModeCtx } from "../components/HeroMode";
 import { SyncSlotCtx } from "../components/SyncButton";
 import { getApp } from "../apps/registry";
 import Header from "../components/Header";
@@ -17,6 +18,7 @@ export default function AppPage() {
   const nav = useNavigate();
   const group = useLiveQuery(() => db.groups.get(id), [id]);
   const me = useMe(id);
+  const [hero, setHero] = useState(false);
   const [syncSlot, setSyncSlot] = useState<HTMLElement | null>(null);
   const [membersFailed, setMembersFailed] = useState(false);
 
@@ -32,16 +34,19 @@ export default function AppPage() {
   return (
     <AppTheme app={app}>
       <Header
+        className={hero ? "hero-mode" : ""}
         // dentro de un elemento de la app (p. ej. un viaje) atrás vuelve a la lista de esa app
         left={<Link className="icon-btn" to={subId ? `/g/${id}/${app.id}` : `/g/${id}`} aria-label={subId ? `Volver a ${app.name}` : "Volver al grupo"}><BackIcon /></Link>}
         title={<span className="brand"><img src={app.logo} alt="" />{group ? `${app.name} · ${group.name}` : app.name}</span>}
         right={<span ref={setSyncSlot} className="sync-slot" />}
       />
       <SyncSlotCtx.Provider value={syncSlot}>
+      <HeroModeCtx.Provider value={setHero}>
       <main>
         {group && !me && <p className="muted">{membersFailed ? "Necesitas conexión la primera vez para cargar los miembros del grupo." : "Cargando miembros…"}</p>}
         {group && me && <app.Content group={group} subId={subId} onGone={() => { void db.groups.delete(id); nav("/", { replace: true }); }} />}
       </main>
+      </HeroModeCtx.Provider>
       </SyncSlotCtx.Provider>
     </AppTheme>
   );

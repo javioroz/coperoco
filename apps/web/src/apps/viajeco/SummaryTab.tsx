@@ -5,6 +5,7 @@ import Modal from "../../components/Modal";
 import type { LDoc, LocalMember } from "../../db";
 import ActivityModal from "./ActivityModal";
 import IdeaModal from "./IdeaModal";
+import { byPosition } from "./order";
 import TripMap from "./TripMap";
 import { addDoc, patchDoc, removeDoc } from "./sync";
 
@@ -22,21 +23,27 @@ interface Props {
 
 export default function SummaryTab({ groupId, trip, tasks, ideas, activities, members, nameOf, onChange }: Props) {
   const d = trip.data;
-  const pins = useMemo(() => {
+  const { pins, routes } = useMemo(() => {
     const dates = tripDates(d.startDate, d.endDate);
-    return activities
-      .filter((a) => a.data.lat != null && a.data.lng != null)
-      .map((a) => {
-        const n = dates.indexOf(a.data.day);
-        return { id: a.id, lat: a.data.lat!, lng: a.data.lng!, day: n >= 0 ? String(n + 1) : "•", title: a.data.title };
-      });
-  }, [activities, d.startDate, d.endDate]);
+    const located = activities.filter((a) => a.data.lat != null && a.data.lng != null).sort(byPosition);
+    const pins = located.map((a) => {
+      const n = dates.indexOf(a.data.day);
+      return { id: a.id, lat: a.data.lat!, lng: a.data.lng!, day: n >= 0 ? String(n + 1) : "•", title: a.data.title, idea: false };
+    });
+    // ideas con ubicación (las ya añadidas al itinerario son actividades y salen con su día)
+    for (const i of ideas) if (i.data.lat != null && i.data.lng != null) pins.push({ id: i.id, lat: i.data.lat, lng: i.data.lng, day: "i", title: i.data.title, idea: true });
+    // una línea por día, uniendo sus actividades en el orden del itinerario
+    const byDay = new Map<string, [number, number][]>();
+    for (const a of located) byDay.set(a.data.day, [...(byDay.get(a.data.day) ?? []), [a.data.lat!, a.data.lng!]]);
+    const routes = [...byDay].map(([, points]) => ({ points }));
+    return { pins, routes };
+  }, [activities, ideas, d.startDate, d.endDate]);
 
   return (
     <>
       {pins.length > 0
-        ? <TripMap pins={pins} />
-        : <p className="map-empty">🗺️ Añade ubicaciones a las actividades del itinerario para verlas aquí, con el número de su día.</p>}
+        ? <TripMap pins={pins} routes={routes} />
+        : <p className="map-empty">🗺️ Añade ubicaciones a las actividades o a las ideas para verlas aquí (con el número de su día, o una «i» si son ideas).</p>}
       {d.description && <p className="trip-desc">{d.description}</p>}
 
       <Tasks groupId={groupId} tripId={trip.id} tasks={tasks} members={members} nameOf={nameOf} onChange={onChange} />

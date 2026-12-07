@@ -33,6 +33,22 @@ export function tripDates(start: string, end: string): string[] {
   return Array.from({ length: Math.max(0, n) }, (_, i) => new Date(Date.UTC(y!, m! - 1, d! + i)).toISOString().slice(0, 10));
 }
 
+/** Foto de portada de un viaje (Unsplash). La atribución al autor es obligatoria según sus condiciones. */
+export const coverSchema = z.object({
+  url: z.string().max(600).startsWith("https://images.unsplash.com/"),
+  author: z.string().trim().max(100),
+  authorUrl: z.string().max(300).startsWith("https://unsplash.com/"),
+});
+export type Cover = z.infer<typeof coverSchema>;
+
+/** Resultado de una búsqueda de fotos (lo devuelve el servidor, que es quien tiene la clave de Unsplash). */
+export interface TripPhoto extends Cover {
+  id: string;
+  thumb: string;
+  /** Endpoint de Unsplash que hay que "tocar" cuando se elige la foto (sus condiciones lo exigen). */
+  downloadLocation: string;
+}
+
 export const tripDataSchema = z
   .object({
     emoji: z.string().trim().min(1).max(16),
@@ -40,6 +56,7 @@ export const tripDataSchema = z
     startDate: dateStr,
     endDate: dateStr,
     description: z.string().trim().max(2000),
+    cover: coverSchema.nullable().default(null),
   })
   .refine((t) => t.endDate >= t.startDate, { message: "la fecha de fin no puede ser anterior a la de inicio" })
   .refine((t) => tripDays(t.startDate, t.endDate) <= MAX_TRIP_DAYS, { message: `un viaje no puede durar más de ${MAX_TRIP_DAYS} días` });

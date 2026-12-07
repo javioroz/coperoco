@@ -1,10 +1,13 @@
-import { MAX_TRIP_DAYS, tripDays } from "@coperoco/shared";
+import { MAX_TRIP_DAYS, tripDays, type Cover } from "@coperoco/shared";
 import { useState, type FormEvent } from "react";
+import { api } from "../../api";
 import EmojiPicker from "../../components/EmojiPicker";
 import Modal from "../../components/Modal";
 import type { LDoc } from "../../db";
 import { todayISO } from "../../dates";
 import { TRIP_EMOJIS } from "./format";
+import CoverPicker from "./CoverPicker";
+import { autoCover } from "./cover";
 import { buildExport, downloadExport, shareExport } from "./share";
 import { addDoc, patchDoc, removeTrip } from "./sync";
 
@@ -35,15 +38,21 @@ function TripForm({ target, groupId, exportable, onClose, onSaved, onDeleted }: 
   const [startDate, setStartDate] = useState(editing?.data.startDate ?? todayISO());
   const [endDate, setEndDate] = useState(editing?.data.endDate ?? todayISO());
   const [description, setDescription] = useState(editing?.data.description ?? "");
+  const [cover, setCoverState] = useState<Cover | null>(editing?.data.cover ?? null);
+  const [pickingCover, setPickingCover] = useState(false);
   const [error, setError] = useState("");
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (endDate < startDate) return setError("La fecha de fin no puede ser anterior a la de inicio");
     if (tripDays(startDate, endDate) > MAX_TRIP_DAYS) return setError(`Un viaje no puede durar más de ${MAX_TRIP_DAYS} días`);
-    const data = { emoji, name, startDate, endDate, description };
+    const data = { emoji, name, startDate, endDate, description, cover };
     if (editing) await patchDoc(editing.id, data);
-    else await addDoc(groupId, "trip", null, data);
+    else {
+      const id = await addDoc(groupId, "trip", null, data);
+      // sin portada elegida: se busca una automática con el nombre del viaje (si hay conexión y fotos configuradas)
+      if (!cover) void autoCover(groupId, id, name).then((ok) => { if (ok) onSaved(); });
+    }
     onClose();
     onSaved();
   }
@@ -56,6 +65,16 @@ function TripForm({ target, groupId, exportable, onClose, onSaved, onDeleted }: 
     onDeleted?.();
   }
 
+  if (pickingCover)
+    return (
+      <CoverPicker groupId={groupId} initialQuery={name} onBack={() => setPickingCover(false)}
+        onPick={(p) => {
+          setCoverState({ url: p.url, author: p.author, authorUrl: p.authorUrl });
+          void api.trackTripPhoto(groupId, p.downloadLocation).catch(() => {}); // Unsplash exige avisar al usar la foto
+          setPickingCover(false);
+        }} />
+    );
+
   return (
     <form onSubmit={submit} className="stack">
       <EmojiPicker emojis={TRIP_EMOJIS} value={emoji} onChange={setEmoji} />
@@ -67,6 +86,15 @@ function TripForm({ target, groupId, exportable, onClose, onSaved, onDeleted }: 
         <label className="field grow"><span>Vuelta</span>
           <input type="date" value={endDate} min={startDate} required onChange={(e) => setEndDate(e.target.value)} />
         </label>
+      </div>
+      <div className="field">
+        <span>Imagen de portada</span>
+        {cover && <img className="cover-preview" src={cover.url} alt="" />}
+        <div className="row" style={{ margin: 0 }}>
+          <button type="button" onClick={() => setPickingCover(true)} disabled={!name.trim()}>{cover ? "Cambiar imagen" : "Buscar imagen"}</button>
+          {cover && <button type="button" className="danger" onClick={() => setCoverState(null)}>Quitar</button>}
+        </div>
+        {!cover && !editing && <small className="muted" style={{ fontWeight: 400 }}>{name.trim() ? "Si no eliges ninguna, se buscará una automáticamente." : "Escribe primero el nombre del viaje."}</small>}
       </div>
       <textarea placeholder="Descripción (opcional)" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} rows={3} />
       {error && <p className="error">{error}</p>}
