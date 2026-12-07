@@ -1,5 +1,5 @@
 import type {
-  AuthResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, Invite, LlmConfigInput, LlmConfigStatus, Member, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
+  AppId, AuthResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, Invite, LlmConfigInput, LlmConfigStatus, Member, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
 } from "@coperoco/shared";
 
 const TOKEN_KEY = "coperoco:session";
@@ -43,7 +43,7 @@ export const api = {
   logout: () => request<{ ok: true }>("POST", "/auth/logout"),
   groups: () => request<Group[]>("GET", "/groups"),
   createGroup: (g: CreateGroupInput) => request<Group>("POST", "/groups", g),
-  updateGroup: (id: string, g: { name: string; emoji: string }) => request<Group>("PATCH", `/groups/${id}`, g),
+  updateGroup: (id: string, g: { name: string; emoji: string; apps?: AppId[] }) => request<Group>("PATCH", `/groups/${id}`, g),
   removeMember: (id: string, memberId: string) => request<{ ok: true }>("DELETE", `/groups/${id}/members/${memberId}`),
   addMember: (id: string, m: { id: string; name: string }) => request<Member>("POST", `/groups/${id}/members`, m),
   members: (id: string) => request<Member[]>("GET", `/groups/${id}/members`),

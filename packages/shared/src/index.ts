@@ -59,6 +59,8 @@ export type CreateGroupInput = z.infer<typeof createGroupSchema>;
 export const updateGroupSchema = z.object({
   name: z.string().trim().min(1).max(60),
   emoji: z.string().trim().min(1).max(16),
+  /** Apps que se muestran en el panel del grupo (si no se envía, no cambia). */
+  apps: z.array(appIdSchema).max(APP_IDS.length).optional(),
 });
 /** Al unirse con una invitación: elegir quién eres entre los miembros sin reclamar, o añadirte con un nombre nuevo. */
 export const joinGroupSchema = z.union([
@@ -76,6 +78,8 @@ export interface Group {
   id: string;
   name: string;
   emoji: string;
+  /** Apps activadas en el panel del grupo. */
+  apps: AppId[];
 }
 export interface Member {
   id: string;

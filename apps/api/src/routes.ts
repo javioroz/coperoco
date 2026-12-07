@@ -60,7 +60,7 @@ export async function routes(app: FastifyInstance) {
       } else {
         // 2) ¿enlace de invitación a un grupo? también permite crear cuenta y entra directamente al grupo
         const gi = await client.query(
-          `SELECT g.id, g.name, g.emoji, i.created_by
+          `SELECT g.id, g.name, g.emoji, g.apps, i.created_by
            FROM invites i JOIN groups g ON g.id = i.group_id WHERE i.code = $1 AND i.expires_at > now()`,
           [inviteCode],
         );
@@ -142,7 +142,7 @@ export async function routes(app: FastifyInstance) {
     // ---------- Grupos ----------
     priv.get("/groups", async (req) => {
       const { rows } = await pool.query(
-        `SELECT g.id, g.name, g.emoji FROM groups g JOIN memberships m ON m.group_id = g.id
+        `SELECT g.id, g.name, g.emoji, g.apps FROM groups g JOIN memberships m ON m.group_id = g.id
          WHERE m.user_id = $1 ORDER BY g.created_at`,
         [req.user.id],
       );
@@ -160,7 +160,8 @@ export async function routes(app: FastifyInstance) {
           const m = await client.query("SELECT 1 FROM memberships WHERE group_id=$1 AND user_id=$2", [id, req.user.id]);
           await client.query("ROLLBACK");
           if (!m.rowCount) return reply.code(409).send({ error: "id en uso" });
-          return { id, name, emoji };
+          const cur = await pool.query("SELECT apps FROM groups WHERE id=$1", [id]);
+          return { id, name, emoji, apps: cur.rows[0]?.apps ?? [] };
         }
         for (const m of members) {
           await client.query(
@@ -169,7 +170,7 @@ export async function routes(app: FastifyInstance) {
           );
         }
         await client.query("COMMIT");
-        return { id, name, emoji };
+        return { id, name, emoji, apps: [] };
       } catch (e) {
         await client.query("ROLLBACK");
         throw e;
@@ -206,10 +207,13 @@ export async function routes(app: FastifyInstance) {
     // Renombrar / cambiar emoji (cualquier miembro)
     priv.patch("/groups/:id", async (req, reply) => {
       const { id } = uuidParam.parse(req.params);
-      const { name, emoji } = updateGroupSchema.parse(req.body);
+      const { name, emoji, apps } = updateGroupSchema.parse(req.body);
       if (!(await requireMember(req, reply, id))) return;
-      await pool.query("UPDATE groups SET name=$2, emoji=$3 WHERE id=$1", [id, name, emoji]);
-      return { id, name, emoji };
+      const { rows } = await pool.query(
+        "UPDATE groups SET name=$2, emoji=$3, apps=COALESCE($4::text[], apps) WHERE id=$1 RETURNING apps",
+        [id, name, emoji, apps ? [...new Set(apps)] : null],
+      );
+      return { id, name, emoji, apps: rows[0].apps };
     });
 
     // Expulsar a un miembro (solo el creador)
@@ -265,7 +269,7 @@ export async function routes(app: FastifyInstance) {
     const codeParam = z.object({ code: z.string().trim().toUpperCase().min(4).max(32) });
     async function inviteGroup(code: string) {
       const { rows } = await pool.query(
-        `SELECT g.id, g.name, g.emoji FROM invites i JOIN groups g ON g.id = i.group_id
+        `SELECT g.id, g.name, g.emoji, g.apps FROM invites i JOIN groups g ON g.id = i.group_id
          WHERE i.code = $1 AND i.expires_at > now()`,
         [code],
       );
