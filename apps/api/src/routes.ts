@@ -56,7 +56,7 @@ export async function routes(app: FastifyInstance) {
       } else {
         // 2) ¿enlace de invitación a un grupo? también permite crear cuenta y entra directamente al grupo
         const gi = await client.query(
-          `SELECT g.id, g.app, g.name, g.emoji, i.created_by
+          `SELECT g.id, g.name, g.emoji, i.created_by
            FROM invites i JOIN groups g ON g.id = i.group_id WHERE i.code = $1 AND i.expires_at > now()`,
           [inviteCode],
         );
@@ -138,7 +138,7 @@ export async function routes(app: FastifyInstance) {
     // ---------- Grupos ----------
     priv.get("/groups", async (req) => {
       const { rows } = await pool.query(
-        `SELECT g.id, g.app, g.name, g.emoji FROM groups g JOIN memberships m ON m.group_id = g.id
+        `SELECT g.id, g.name, g.emoji FROM groups g JOIN memberships m ON m.group_id = g.id
          WHERE m.user_id = $1 ORDER BY g.created_at`,
         [req.user.id],
       );
@@ -146,21 +146,21 @@ export async function routes(app: FastifyInstance) {
     });
 
     priv.post("/groups", async (req, reply) => {
-      const { id, app: groupApp, name, emoji } = createGroupSchema.parse(req.body);
+      const { id, name, emoji } = createGroupSchema.parse(req.body);
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
-        const ins = await client.query("INSERT INTO groups (id, app, name, emoji) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING", [id, groupApp, name, emoji]);
+        const ins = await client.query("INSERT INTO groups (id, name, emoji) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING", [id, name, emoji]);
         if (ins.rowCount === 0) {
           // reintento idempotente: solo ok si ya soy miembro
           const m = await client.query("SELECT 1 FROM memberships WHERE group_id=$1 AND user_id=$2", [id, req.user.id]);
           await client.query("ROLLBACK");
           if (!m.rowCount) return reply.code(409).send({ error: "id en uso" });
-          return { id, app: groupApp, name, emoji };
+          return { id, name, emoji };
         }
         await client.query("INSERT INTO memberships (group_id, user_id, role) VALUES ($1, $2, 'owner')", [id, req.user.id]);
         await client.query("COMMIT");
-        return { id, app: groupApp, name, emoji };
+        return { id, name, emoji };
       } catch (e) {
         await client.query("ROLLBACK");
         throw e;
@@ -186,8 +186,7 @@ export async function routes(app: FastifyInstance) {
       const { name, emoji } = updateGroupSchema.parse(req.body);
       if (!(await requireMember(req, reply, id))) return;
       await pool.query("UPDATE groups SET name=$2, emoji=$3 WHERE id=$1", [id, name, emoji]);
-      const { rows } = await pool.query("SELECT app FROM groups WHERE id=$1", [id]);
-      return { id, app: rows[0].app, name, emoji };
+      return { id, name, emoji };
     });
 
     // Expulsar a un miembro (solo el creador)
@@ -196,7 +195,7 @@ export async function routes(app: FastifyInstance) {
       if (!(await requireMember(req, reply, id))) return;
       const me = await pool.query("SELECT role FROM memberships WHERE group_id=$1 AND user_id=$2", [id, req.user.id]);
       if (me.rows[0]?.role !== "owner") return reply.code(403).send({ error: "solo el creador puede quitar miembros" });
-      if (userId === req.user.id) return reply.code(400).send({ error: "usa 'salir de la cesta' para abandonarla" });
+      if (userId === req.user.id) return reply.code(400).send({ error: "usa 'salir del grupo' para abandonarlo" });
       const del = await pool.query("DELETE FROM memberships WHERE group_id=$1 AND user_id=$2", [id, userId]);
       if (!del.rowCount) return reply.code(404).send({ error: "miembro no encontrado" });
       return { ok: true };
@@ -240,7 +239,7 @@ export async function routes(app: FastifyInstance) {
     priv.post("/invites/:code/join", async (req, reply) => {
       const { code } = z.object({ code: z.string().trim().toUpperCase().min(4).max(32) }).parse(req.params);
       const { rows } = await pool.query(
-        `SELECT g.id, g.app, g.name, g.emoji FROM invites i JOIN groups g ON g.id = i.group_id
+        `SELECT g.id, g.name, g.emoji FROM invites i JOIN groups g ON g.id = i.group_id
          WHERE i.code = $1 AND i.expires_at > now()`,
         [code],
       );
@@ -258,8 +257,6 @@ export async function routes(app: FastifyInstance) {
       const { id } = uuidParam.parse(req.params);
       const { since, changes } = syncRequestSchema.parse(req.body);
       if (!(await requireMember(req, reply, id))) return;
-      const g = await pool.query("SELECT app FROM groups WHERE id=$1", [id]);
-      if (g.rows[0]?.app !== "cestaco") return reply.code(400).send({ error: "este grupo no tiene items que sincronizar" });
 
       const client = await pool.connect();
       try {
@@ -307,8 +304,6 @@ export async function routes(app: FastifyInstance) {
       const { id } = uuidParam.parse(req.params);
       const { since, changes } = expenseSyncRequestSchema.parse(req.body);
       if (!(await requireMember(req, reply, id))) return;
-      const g = await pool.query("SELECT app FROM groups WHERE id=$1", [id]);
-      if (g.rows[0]?.app !== "gastoco") return reply.code(400).send({ error: "este grupo no tiene gastos" });
 
       const client = await pool.connect();
       try {

@@ -1,21 +1,15 @@
-import { createContext, useContext, type CSSProperties } from "react";
-import { Navigate, Outlet, useParams } from "react-router-dom";
+import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
 import { accentVars } from "../color";
-import { getApp, type AppDef } from "./registry";
+import type { AppDef } from "./registry";
 
 const AppCtx = createContext<AppDef>(null!);
 export const useApp = () => useContext(AppCtx);
 
-/** Layout de /:appId — resuelve la app y aplica su color de acento a todo lo que cuelga de ella. */
-export default function AppLayout() {
-  const { appId } = useParams();
-  const app = getApp(appId);
-  if (!app) return <Navigate to="/" replace />;
+/** Resuelve la app activa y aplica su color de acento a todo lo que cuelga de ella. */
+export default function AppTheme({ app, children }: { app: AppDef; children: ReactNode }) {
   return (
     <AppCtx.Provider value={app}>
-      <div className="app-theme" style={accentVars(app.color) as CSSProperties}>
-        <Outlet />
-      </div>
+      <div className="app-theme" style={accentVars(app.color) as CSSProperties}>{children}</div>
     </AppCtx.Provider>
   );
 }

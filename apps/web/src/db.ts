@@ -50,6 +50,10 @@ class CoPeroCoDB extends Dexie {
     });
     // v4: FavoresCo
     this.version(4).stores({ favors: "id, groupId, [groupId+dirty]" });
+    // v5: los grupos ya no tienen app. Los datos locales de la versión anterior son incompatibles: se descartan.
+    this.version(5).stores({ groups: "id" }).upgrade(async (tx) => {
+      await Promise.all(["groups", "items", "expenses", "favors", "members", "meta"].map((t) => tx.table(t).clear()));
+    });
   }
 }
 

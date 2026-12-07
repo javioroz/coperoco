@@ -37,17 +37,15 @@ export const APP_IDS = ["cestaco", "gastoco", "favorco", "viajeco"] as const;
 export const appIdSchema = z.enum(APP_IDS);
 export type AppId = z.infer<typeof appIdSchema>;
 
-// ---------- Grupos (cestas, gastos, favores, viajes…) ----------
+// ---------- Grupos (cada grupo tiene todas las apps: cesta, gastos, favores, viajes) ----------
 export const createGroupSchema = z.object({
-  app: appIdSchema,
   id: z.string().uuid(), // generado en cliente
   name: z.string().trim().min(1).max(60),
   emoji: z.string().trim().min(1).max(16),
 });
-export const updateGroupSchema = createGroupSchema.omit({ id: true, app: true });
+export const updateGroupSchema = createGroupSchema.omit({ id: true });
 export interface Group {
   id: string;
-  app: AppId;
   name: string;
   emoji: string;
 }

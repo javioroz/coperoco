@@ -16,9 +16,9 @@ const idParam = z.object({ id: z.string().uuid() });
 /** Rutas de FavoresCo. Se registran dentro del ámbito autenticado (req.user disponible). */
 export async function favorcoRoutes(app: FastifyInstance) {
   async function ensureFavorGroup(id: string, reply: import("fastify").FastifyReply) {
-    const g = await pool.query("SELECT app, name FROM groups WHERE id = $1", [id]);
-    if (g.rows[0]?.app !== "favorco") { reply.code(400).send({ error: "este grupo no es de FavoresCo" }); return null; }
-    return g.rows[0] as { app: string; name: string };
+    const g = await pool.query("SELECT name FROM groups WHERE id = $1", [id]);
+    if (!g.rows[0]) { reply.code(404).send({ error: "grupo no encontrado" }); return null; }
+    return g.rows[0] as { name: string };
   }
   async function isOwner(groupId: string, userId: string) {
     const r = await pool.query("SELECT role FROM memberships WHERE group_id=$1 AND user_id=$2", [groupId, userId]);

@@ -5,18 +5,17 @@ import type { Member } from "@coperoco/shared";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { db } from "../db";
-import { useApp } from "../apps/AppLayout";
+import { APPS, DEFAULT_GROUP_EMOJI, GROUP_EMOJIS } from "../apps/registry";
 import Drawer from "./Drawer";
 import EmojiPicker from "./EmojiPicker";
 
 export default function GroupSettings({ groupId, open, onClose }: { groupId: string; open: boolean; onClose: () => void }) {
   const nav = useNavigate();
   const { session } = useAuth();
-  const app = useApp();
   const group = useLiveQuery(() => db.groups.get(groupId), [groupId]);
 
   const [name, setName] = useState("");
-  const [emoji, setEmoji] = useState(app.defaultEmoji);
+  const [emoji, setEmoji] = useState(DEFAULT_GROUP_EMOJI);
   const [saveMsg, setSaveMsg] = useState("");
   const [members, setMembers] = useState<Member[] | null>(null);
   const [membersError, setMembersError] = useState(false);
@@ -34,8 +33,8 @@ export default function GroupSettings({ groupId, open, onClose }: { groupId: str
     if (!open) return;
     setSaveMsg("");
     loadMembers();
-    void db.groups.get(groupId).then((g) => { if (g) { setName(g.name); setEmoji(g.emoji ?? app.defaultEmoji); } });
-  }, [open, groupId, loadMembers, app.defaultEmoji]);
+    void db.groups.get(groupId).then((g) => { if (g) { setName(g.name); setEmoji(g.emoji ?? DEFAULT_GROUP_EMOJI); } });
+  }, [open, groupId, loadMembers, DEFAULT_GROUP_EMOJI]);
 
   const isOwner = members?.some((m) => m.id === session?.user.id && m.role === "owner") ?? false;
 
@@ -52,7 +51,7 @@ export default function GroupSettings({ groupId, open, onClose }: { groupId: str
   }
 
   async function removeMember(m: Member) {
-    if (!confirm(`¿Quitar a ${m.username} de la cesta?`)) return;
+    if (!confirm(`¿Quitar a ${m.username} del grupo?`)) return;
     try { await api.removeMember(groupId, m.id); loadMembers(); }
     catch (err) { alert(err instanceof Error ? err.message : "Necesitas conexión"); }
   }
@@ -67,26 +66,26 @@ export default function GroupSettings({ groupId, open, onClose }: { groupId: str
 
   async function share() {
     if (navigator.share) {
-      try { await navigator.share({ title: `Únete a mi ${app.noun} en ${app.name}`, url: invite }); return; } catch { /* cancelado */ }
+      try { await navigator.share({ title: `Únete a mi grupo «${group?.name ?? ""}» en CoPeroCo`, url: invite }); return; } catch { /* cancelado */ }
     }
     await navigator.clipboard?.writeText(invite);
     setCopied(true);
   }
 
   async function leave() {
-    if (!confirm(`¿Salir ${app.ofThe}?`)) return;
+    if (!confirm(`¿Salir del grupo?`)) return;
     try { await api.leaveGroup(groupId); await db.groups.delete(groupId); nav("/"); }
     catch { alert("Necesitas conexión para salir"); }
   }
 
   return (
-    <Drawer open={open} onClose={onClose} title={`Ajustes ${app.ofThe}`}>
+    <Drawer open={open} onClose={onClose} title={`Ajustes del grupo`}>
       <section>
-        <h3>{app.noun}</h3>
+        <h3>Grupo</h3>
         <form onSubmit={save} className="stack">
-          <EmojiPicker emojis={app.emojis} value={emoji} onChange={setEmoji} />
+          <EmojiPicker emojis={GROUP_EMOJIS} value={emoji} onChange={setEmoji} />
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre" required maxLength={60} />
-          <button disabled={!group || (name.trim() === group.name && emoji === (group.emoji ?? app.defaultEmoji))}>Guardar</button>
+          <button disabled={!group || (name.trim() === group.name && emoji === (group.emoji ?? DEFAULT_GROUP_EMOJI))}>Guardar</button>
           {saveMsg && <p className={saveMsg === "Guardado" ? "muted" : "error"}>{saveMsg}</p>}
         </form>
       </section>
@@ -121,10 +120,10 @@ export default function GroupSettings({ groupId, open, onClose }: { groupId: str
         </ul>
       </section>
 
-      {app.Settings && <app.Settings groupId={groupId} open={open} isOwner={isOwner} />}
+      {APPS.map((a) => a.Settings && <a.Settings key={a.id} groupId={groupId} open={open} isOwner={isOwner} />)}
 
       <section>
-        <button className="danger" onClick={leave}>Salir {app.ofThe}</button>
+        <button className="danger" onClick={leave}>Salir del grupo</button>
       </section>
     </Drawer>
   );

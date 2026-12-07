@@ -13,7 +13,7 @@ export default function JoinPage() {
   useEffect(() => {
     let cancelled = false;
     api.join(code!)
-      .then(async (g) => { await db.groups.put(g); if (!cancelled) nav(`/${g.app}/g/${g.id}`, { replace: true }); })
+      .then(async (g) => { await db.groups.put(g); if (!cancelled) nav(`/g/${g.id}`, { replace: true }); })
       .catch((e) => !cancelled && setError(e instanceof Error ? e.message : "error"));
     return () => { cancelled = true; };
   }, [code, nav]);

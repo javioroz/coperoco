@@ -1,8 +1,9 @@
 # CoPeroCo
 
 Plataforma de pequeñas apps para compañeros de piso y amigos, con una misma cuenta, una misma
-interfaz y un único frontend (PWA). Un usuario puede tener **varios grupos dentro de cada app**
-(p.ej. 2 cestas en CestaCo, 1 grupo en GastosCo, 3 en FavoresCo) y unirse a ellos por invitación.
+interfaz y un único frontend (PWA). La primera pantalla es la lista de **grupos** (casa, amigos, viaje…);
+al entrar en un grupo aparecen las apps (cesta, gastos, favores, viajes), cada una con los datos de ese grupo.
+Los grupos se comparten por invitación.
 
 | App | Estado |
 |---|---|
@@ -15,8 +16,8 @@ interfaz y un único frontend (PWA). Un usuario puede tener **varios grupos dent
 
 | Paquete | Descripción |
 |---|---|
-| `apps/web` | React + Vite + PWA. Login, landing, y un módulo por app en `src/apps/<app>/`. Datos locales en IndexedDB (Dexie). |
-| `apps/api` | Fastify + PostgreSQL. Una sola API/BD; cada grupo lleva una columna `app`. Migraciones en `apps/api/sql`. |
+| `apps/web` | React + Vite + PWA. Login, grupos, y un módulo por app en `src/apps/<app>/`. Datos locales en IndexedDB (Dexie). |
+| `apps/api` | Fastify + PostgreSQL. Una sola API/BD; los grupos son independientes de las apps y cada tabla de datos (items, gastos, favores) cuelga de `group_id`. Migraciones en `apps/api/sql`. |
 | `packages/shared` | Tipos y esquemas zod compartidos (`APP_IDS`, contrato de la API). |
 | `deploy/` | Dockerfiles, Caddyfile (HTTPS automático) y compose de producción. |
 
@@ -31,9 +32,9 @@ interfaz y un único frontend (PWA). Un usuario puede tener **varios grupos dent
 ## Añadir una app nueva
 
 1. Añade su id a `APP_IDS` en `packages/shared/src/index.ts`.
-2. Crea su módulo en `apps/web/src/apps/<id>/` con un componente de contenido de grupo.
-3. Regístrala en `apps/web/src/apps/registry.tsx` (nombre, icono, color, vocabulario, emojis, `Content`).
-   Listado de grupos, invitaciones, miembros, ajustes y tema de color vienen gratis.
+2. Crea su módulo en `apps/web/src/apps/<id>/` con un componente de contenido de grupo (rutas `/g/:id/<id>`).
+3. Regístrala en `apps/web/src/apps/registry.tsx` (nombre, logo, color, `Content`, y opcionalmente `Badge` y `Settings`).
+   Grupos, invitaciones, miembros, ajustes y tema de color vienen gratis; la app aparece sola en cada grupo.
 4. Si necesita datos propios, añade tablas/rutas en la API (como hace CestaCo con `items`).
 
 ## GastosCo: cómo funciona
