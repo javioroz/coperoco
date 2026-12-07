@@ -347,7 +347,7 @@ export async function routes(app: FastifyInstance) {
              ON CONFLICT (id) DO UPDATE SET
                name = EXCLUDED.name, quantity = EXCLUDED.quantity, checked = EXCLUDED.checked,
                deleted = EXCLUDED.deleted, updated_at = EXCLUDED.updated_at,
-               position = COALESCE($8::float8, items.position), seq = nextval('items_seq')
+               position = COALESCE($8::float8, items.position), seq = nextval('items_seq'), changed_at = now()
              WHERE items.group_id = EXCLUDED.group_id AND items.updated_at < EXCLUDED.updated_at`,
             [c.id, id, c.name, c.quantity, c.checked, c.deleted, c.updatedAt, c.position ?? null],
           );
@@ -392,7 +392,7 @@ export async function routes(app: FastifyInstance) {
              ON CONFLICT (id) DO UPDATE SET
                description = EXCLUDED.description, amount_cents = EXCLUDED.amount_cents, paid_by = EXCLUDED.paid_by,
                shared_by = EXCLUDED.shared_by, split = EXCLUDED.split, shares = EXCLUDED.shares, category = EXCLUDED.category, date = EXCLUDED.date,
-               deleted = EXCLUDED.deleted, updated_at = EXCLUDED.updated_at, seq = nextval('expenses_seq')
+               deleted = EXCLUDED.deleted, updated_at = EXCLUDED.updated_at, seq = nextval('expenses_seq'), changed_at = now()
              WHERE expenses.group_id = EXCLUDED.group_id AND expenses.updated_at < EXCLUDED.updated_at`,
             [c.id, id, c.description, c.amountCents, c.paidBy, c.sharedBy, c.category, c.date, c.createdAt, c.deleted, c.updatedAt, c.split, JSON.stringify(c.shares)],
           );

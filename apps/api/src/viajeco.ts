@@ -32,7 +32,7 @@ export async function viajecoRoutes(app: FastifyInstance) {
            VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7)
            ON CONFLICT (id) DO UPDATE SET
              trip_id = EXCLUDED.trip_id, data = EXCLUDED.data, deleted = EXCLUDED.deleted,
-             updated_at = EXCLUDED.updated_at, seq = nextval('trip_docs_seq')
+             updated_at = EXCLUDED.updated_at, seq = nextval('trip_docs_seq'), changed_at = now()
            WHERE trip_docs.group_id = EXCLUDED.group_id AND trip_docs.kind = EXCLUDED.kind AND trip_docs.updated_at < EXCLUDED.updated_at`,
           [c.id, id, c.kind, c.tripId, JSON.stringify(c.data), c.deleted, c.updatedAt],
         );

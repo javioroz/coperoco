@@ -168,6 +168,19 @@ dc exec api npm run invite -w @coperoco/api
 
 **Actualizar:** `cd ~/coperoco && git pull && dc up -d --build` (las migraciones se aplican solas al arrancar la API).
 
+### Limpieza de datos obsoletos
+
+La API lo hace sola al arrancar y cada 6 horas (`apps/api/src/cleanup.ts`):
+
+- **Borrados lógicos** (items, gastos, favores y documentos de viajes): los borrados se conservan **120 días** desde su última escritura en el servidor (columna `changed_at`)
+  y luego se eliminan. Hacen falta para que un dispositivo que estuvo sin conexión se entere de lo borrado; pero uno que lleva más de 90 días sin sincronizar tiene la
+  sesión caducada y, al volver, descarta sus datos locales y los baja de nuevo, así que ya no los necesita (los 30 días extra son margen).
+- **Invitaciones**: las de grupo caducadas hace más de 7 días, y las de plataforma sin usar caducadas hace más de 30 (las usadas se conservan para saber quién invitó a quién).
+- **Sesiones** caducadas y **enlaces de restablecimiento** de contraseña viejos.
+- **Adjuntos de viajes huérfanos**: los que ninguna reserva referencia (con 1 día de margen tras subirlos). Los de una reserva borrada se liberan cuando se purga su marca de borrado.
+
+Para ver qué se borraría sin borrar nada: `dc exec api npm run cleanup -- --dry-run` (en desarrollo: `npm run cleanup -w @coperoco/api -- --dry-run`). Sin `--dry-run` la ejecuta a mano.
+
 ### Copias de seguridad
 
 Los datos solo existen en el volumen de Postgres del servidor, así que hay un script (`deploy/backup.sh`) pensado para ejecutarse **cada hora por cron**:
@@ -209,5 +222,4 @@ Si el VPS se pierde: instala Docker, clona el repo, copia el `.env` desde `env.b
 
 ## Pendiente / ideas
 
-- Limpieza de marcas de borrado (items/gastos) e invitaciones caducadas.
 - FavoresCo: soportar APIs que no sean compatibles con OpenAI (p. ej. Anthropic), y un historial de qué se envió a la IA.

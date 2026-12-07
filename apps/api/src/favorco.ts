@@ -44,7 +44,7 @@ export async function favorcoRoutes(app: FastifyInstance) {
            ON CONFLICT (id) DO UPDATE SET
              description = EXCLUDED.description, made_by = EXCLUDED.made_by, affected = EXCLUDED.affected, date = EXCLUDED.date,
              score = EXCLUDED.score, ai = EXCLUDED.ai, ai_comment = EXCLUDED.ai_comment, nickname = EXCLUDED.nickname,
-             deleted = EXCLUDED.deleted, updated_at = EXCLUDED.updated_at, seq = nextval('favors_seq')
+             deleted = EXCLUDED.deleted, updated_at = EXCLUDED.updated_at, seq = nextval('favors_seq'), changed_at = now()
            WHERE favors.group_id = EXCLUDED.group_id AND favors.updated_at < EXCLUDED.updated_at`,
           [c.id, id, c.description, c.madeBy, c.affected, c.date, c.score, c.ai, c.aiComment, c.nickname, c.createdAt, c.deleted, c.updatedAt],
         );
