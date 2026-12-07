@@ -1,7 +1,7 @@
 // Limpieza de datos obsoletos (borrados lógicos antiguos, invitaciones y sesiones caducadas, adjuntos huérfanos).
 // Se ejecuta sola al arrancar la API y cada 6 horas; esto es para lanzarla a mano o ver qué borraría.
 //   desarrollo: npm run cleanup -w @coperoco/api [-- --dry-run]
-//   producción: dc exec api npm run cleanup [-- --dry-run]
+//   producción: dc exec api npm run cleanup -w @coperoco/api [-- --dry-run]
 import { runCleanup, TOMBSTONE_DAYS } from "../cleanup.js";
 import { pool, waitForDb } from "../db.js";
 

@@ -109,7 +109,7 @@ recuperar el acceso a la plataforma si nadie tiene invitaciones disponibles.
 - **Recuperar una contraseña** (no hay email): el **creador de un grupo** pulsa *Restablecer contraseña* junto a un miembro en los ajustes del grupo y le pasa el enlace
   `/reset/CÓDIGO`. Es de un solo uso, caduca en 1 hora, al usarlo se cierran todas las sesiones de esa cuenta y se guarda quién lo generó (`password_resets.created_by`).
   Ten en cuenta que quien tenga el enlace puede entrar en esa cuenta: hay que pasárselo solo a su dueño.
-- Si nadie del grupo puede hacerlo, desde el servidor: `dc exec api npm run reset-password USUARIO [minutos]` (en desarrollo: `npm run reset-password -w @coperoco/api USUARIO`).
+- Si nadie del grupo puede hacerlo, desde el servidor: `dc exec api npm run reset-password -w @coperoco/api USUARIO [minutos]` (en desarrollo: `npm run reset-password -w @coperoco/api USUARIO`).
 
 ### Límites
 
@@ -179,7 +179,7 @@ La API lo hace sola al arrancar y cada 6 horas (`apps/api/src/cleanup.ts`):
 - **Sesiones** caducadas y **enlaces de restablecimiento** de contraseña viejos.
 - **Adjuntos de viajes huérfanos**: los que ninguna reserva referencia (con 1 día de margen tras subirlos). Los de una reserva borrada se liberan cuando se purga su marca de borrado.
 
-Para ver qué se borraría sin borrar nada: `dc exec api npm run cleanup -- --dry-run` (en desarrollo: `npm run cleanup -w @coperoco/api -- --dry-run`). Sin `--dry-run` la ejecuta a mano.
+Para ver qué se borraría sin borrar nada: `dc exec api npm run cleanup -w @coperoco/api -- --dry-run` (en desarrollo: `npm run cleanup -w @coperoco/api -- --dry-run`). Sin `--dry-run` la ejecuta a mano.
 
 ### Copias de seguridad
 

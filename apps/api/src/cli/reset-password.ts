@@ -1,6 +1,6 @@
 // Genera un enlace para restablecer la contraseña de un usuario (por si nadie del grupo puede hacerlo).
 //   desarrollo: npm run reset-password -w @coperoco/api <usuario> [minutos]
-//   producción: dc exec api npm run reset-password <usuario> [minutos]
+//   producción: dc exec api npm run reset-password -w @coperoco/api <usuario> [minutos]
 import { pool, waitForDb } from "../db.js";
 import { createPasswordReset } from "../passwords.js";
 
