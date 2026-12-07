@@ -42,20 +42,26 @@ export function rankMembers(favors: FavorLike[], memberIds: string[]): RankEntry
   return entries.sort((a, b) => b.score - a.score || b.count - a.count || (a.memberId < b.memberId ? -1 : 1));
 }
 
+/** Qué se sortea: la próxima tarea (la carga) o el próximo premio. */
+export type RaffleMode = "task" | "prize";
+
 /**
- * Pesos del sorteo de "la próxima tarea": cuantos MÁS puntos, MENOS probabilidad (para repartir la carga).
- * Los puntos ≤ 0 cuentan como 1. Si todos pesan 0 (una sola persona) el reparto es uniforme.
+ * Pesos del sorteo. Los puntos ≤ 0 cuentan como 1.
+ * - "task" (próxima tarea): cuantos MÁS puntos, MENOS probabilidad (para repartir la carga).
+ * - "prize" (próximo premio): cuantos MÁS puntos, MÁS probabilidad (para premiar a quien más ha hecho).
+ * Si todos pesan 0 (una sola persona en "task") el reparto es uniforme.
  */
-export function raffleWeights(scores: number[]): number[] {
+export function raffleWeights(scores: number[], mode: RaffleMode = "task"): number[] {
   const eff = scores.map((s) => Math.max(s, 1));
+  if (mode === "prize") return eff;
   const total = eff.reduce((a, b) => a + b, 0);
   const w = eff.map((e) => total - e);
   return w.some((x) => x > 0) ? w : eff.map(() => 1);
 }
 
 /** Elige un índice según los pesos. `rand` ∈ [0, 1). */
-export function pickRaffle(scores: number[], rand: number): number {
-  const w = raffleWeights(scores);
+export function pickRaffle(scores: number[], rand: number, mode: RaffleMode = "task"): number {
+  const w = raffleWeights(scores, mode);
   let r = rand * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < w.length; i++) {
     r -= w[i]!;

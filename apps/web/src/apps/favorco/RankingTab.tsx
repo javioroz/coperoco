@@ -1,4 +1,4 @@
-import { pickRaffle, rankMembers } from "@coperoco/shared";
+import { pickRaffle, rankMembers, type RaffleMode } from "@coperoco/shared";
 import { useMemo, useState } from "react";
 import Modal from "../../components/Modal";
 import type { LocalFavor, LocalMember } from "../../db";
@@ -11,6 +11,9 @@ interface Props {
   nameOf: (id: string) => string;
 }
 
+const MODE_KEY = "coperoco:favorco-raffle-mode";
+const loadMode = (): RaffleMode => { try { return localStorage.getItem(MODE_KEY) === "prize" ? "prize" : "task"; } catch { return "task"; } };
+
 const MEDALS = ["🥇", "🥈", "🥉"];
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 const cls = (n: number) => (n > 0 ? "score-pos" : n < 0 ? "score-neg" : "");
@@ -19,6 +22,9 @@ export default function RankingTab({ favors, members, me, nameOf }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [winner, setWinner] = useState<string | null>(null);
   const [showInfo, setShowInfo] = useState(false);
+  const [mode, setModeState] = useState<RaffleMode>(loadMode);
+  const setMode = (m: RaffleMode) => { setModeState(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* sin almacenamiento */ } };
+  const prize = mode === "prize";
 
   const ranking = useMemo(() => {
     const ids = [...new Set([...members.map((m) => m.id), ...favors.map((f) => f.madeBy)])];
@@ -30,7 +36,7 @@ export default function RankingTab({ favors, members, me, nameOf }: Props) {
   // Los que ya no son miembros siguen en la clasificación pero no entran en el sorteo
   const active = new Set(members.map((m) => m.id));
   const raffleable = ranking.filter((r) => active.has(r.memberId));
-  const raffle = () => { if (raffleable.length) setWinner(raffleable[pickRaffle(raffleable.map((r) => r.score), Math.random())]!.memberId); };
+  const raffle = () => { if (raffleable.length) setWinner(raffleable[pickRaffle(raffleable.map((r) => r.score), Math.random(), mode)]!.memberId); };
 
   // --- Detalle de una persona ---
   if (selected) {
@@ -77,7 +83,7 @@ export default function RankingTab({ favors, members, me, nameOf }: Props) {
 
       <div className="card" style={{ marginTop: "1rem" }}>
         <div className="row between" style={{ margin: 0 }}>
-          <strong>¿Quién hace la próxima tarea?</strong>
+          <strong>{prize ? "¿A quién le toca el próximo premio?" : "¿Quién hace la próxima tarea?"}</strong>
           <button className="link" aria-label="Cómo funciona" onClick={() => setShowInfo(true)}>ℹ️</button>
         </div>
         <button className="wide" onClick={raffle} disabled={raffleable.length === 0}>🎲 Sortear</button>
@@ -86,15 +92,29 @@ export default function RankingTab({ favors, members, me, nameOf }: Props) {
       <Modal open={winner !== null} onClose={() => setWinner(null)} title="Resultado del sorteo">
         <div className="center" style={{ padding: ".5rem 0" }}>
           <div className="winner-name">{winner && who(winner)}</div>
-          <p className="muted">¡Te toca la próxima tarea!</p>
+          <p className="muted">{prize ? "¡Te toca el próximo premio! 🎁" : "¡Te toca la próxima tarea!"}</p>
         </div>
         <button onClick={() => setWinner(null)}>Cerrar</button>
       </Modal>
 
       <Modal open={showInfo} onClose={() => setShowInfo(false)} title="Cómo funciona el sorteo">
-        <p style={{ margin: 0 }}>Sirve para repartir las tareas de forma justa según los favores de cada uno.</p>
-        <p style={{ margin: 0 }}>Cuantos <strong>más puntos</strong> tienes, <strong className="score-neg">menos probabilidad</strong> de que te toque.</p>
-        <p style={{ margin: 0 }}>Cuantos <strong>menos puntos</strong>, <strong className="score-pos">más probabilidad</strong>.</p>
+        <div className="tabs" role="tablist" aria-label="Qué se sortea">
+          <button role="tab" aria-selected={!prize} className={!prize ? "active" : ""} onClick={() => setMode("task")}>Tarea</button>
+          <button role="tab" aria-selected={prize} className={prize ? "active" : ""} onClick={() => setMode("prize")}>Premio</button>
+        </div>
+        {prize ? (
+          <>
+            <p style={{ margin: 0 }}>Sirve para elegir a quién le toca el próximo premio, recompensando a quien más favores ha hecho.</p>
+            <p style={{ margin: 0 }}>Cuantos <strong>más puntos</strong> tienes, <strong className="score-pos">más probabilidad</strong> de que te toque.</p>
+            <p style={{ margin: 0 }}>Cuantos <strong>menos puntos</strong>, <strong className="score-neg">menos probabilidad</strong>.</p>
+          </>
+        ) : (
+          <>
+            <p style={{ margin: 0 }}>Sirve para repartir las tareas de forma justa según los favores de cada uno.</p>
+            <p style={{ margin: 0 }}>Cuantos <strong>más puntos</strong> tienes, <strong className="score-neg">menos probabilidad</strong> de que te toque.</p>
+            <p style={{ margin: 0 }}>Cuantos <strong>menos puntos</strong>, <strong className="score-pos">más probabilidad</strong>.</p>
+          </>
+        )}
         <p style={{ margin: 0 }}><strong>Nota:</strong> con 0 puntos o menos cuentas como si tuvieras 1.</p>
         <button onClick={() => setShowInfo(false)}>Entendido</button>
       </Modal>

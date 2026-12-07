@@ -49,3 +49,11 @@ test("sorteo: los extremos de rand son válidos", () => {
   const i0 = pickRaffle([1, 1, 1], 0), i1 = pickRaffle([1, 1, 1], 0.999999);
   assert.ok(i0 >= 0 && i1 <= 2);
 });
+
+test("sorteo de premio: más puntos = más peso; ≤0 cuenta como 1", () => {
+  const w = raffleWeights([10, 1, 0, -5], "prize");
+  assert.deepEqual(w, [10, 1, 1, 1]);
+  assert.equal(pickRaffle([7], 0.99, "prize"), 0);
+  assert.equal(pickRaffle([9, 1], 0.5, "prize"), 0); // 9/10 de probabilidad para quien más puntos tiene
+  assert.equal(pickRaffle([9, 1], 0.95, "prize"), 1);
+});
