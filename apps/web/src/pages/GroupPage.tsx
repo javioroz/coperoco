@@ -7,7 +7,7 @@ import { APPS, DEFAULT_GROUP_EMOJI } from "../apps/registry";
 import { accentVars } from "../color";
 import GroupSettings from "../components/GroupSettings";
 import Header from "../components/Header";
-import { AddButton } from "../components/Dock";
+import { AddButton, GroupSwitcher } from "../components/Dock";
 import { BackIcon, PencilIcon, SettingsIcon } from "../components/icons";
 import { db } from "../db";
 import { refreshGroups } from "../groups";
@@ -62,6 +62,7 @@ export default function GroupPage() {
       {group && (
         <>
           <div className="dock-spacer" />
+          <GroupSwitcher currentId={id} />
           <AddButton solo label="Añadir o quitar aplicaciones" icon={<PencilIcon />}
             panel={(close) => <AppPicker groupId={id} name={group.name} emoji={group.emoji} enabled={enabled} onDone={close} />} />
         </>

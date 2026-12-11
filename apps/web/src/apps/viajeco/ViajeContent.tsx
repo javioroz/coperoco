@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { tripDays } from "@coperoco/shared";
 import { ApiError } from "../../api";
-import { AddButton } from "../../components/Dock";
+import { AddButton, AppSwitcher } from "../../components/Dock";
 import SyncButton from "../../components/SyncButton";
 import { db, type LDoc } from "../../db";
 import { refreshMembers } from "../../members";
@@ -74,6 +74,7 @@ export default function ViajeContent({ group, onGone, subId }: GroupContentProps
             {docs && trips.length === 0 && <li className="muted">Aún no hay viajes. Pulsa + para planear el primero.</li>}
           </ul>
           <div className="dock-spacer" />
+          <AppSwitcher solo />
           <AddButton solo label="Añadir viaje" menu={[
             { label: "Crear viaje nuevo", onClick: () => setModal("new") },
             { label: "Importar viaje desde un archivo", onClick: () => setImporting(true) },

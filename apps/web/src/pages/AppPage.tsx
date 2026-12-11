@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import AppTheme from "../apps/AppLayout";
 import { HeroModeCtx } from "../components/HeroMode";
 import { SyncSlotCtx } from "../components/SyncButton";
-import { getApp } from "../apps/registry";
+import { DEFAULT_GROUP_EMOJI, getApp } from "../apps/registry";
 import Header from "../components/Header";
 import { BackIcon } from "../components/icons";
 import { db } from "../db";
@@ -37,7 +37,7 @@ export default function AppPage() {
         className={hero ? "hero-mode" : ""}
         // dentro de un elemento de la app (p. ej. un viaje) atrás vuelve a la lista de esa app
         left={<Link className="icon-btn" to={subId ? `/g/${id}/${app.id}` : `/g/${id}`} aria-label={subId ? `Volver a ${app.name}` : "Volver al grupo"}><BackIcon /></Link>}
-        title={<span className="brand"><img src={app.logo} alt="" />{group ? `${app.name} · ${group.name}` : app.name}</span>}
+        title={group ? `${group.emoji ?? DEFAULT_GROUP_EMOJI} ${group.name}` : "…"}
         right={<span ref={setSyncSlot} className="sync-slot" />}
       />
       <SyncSlotCtx.Provider value={syncSlot}>

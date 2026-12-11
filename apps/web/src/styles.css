@@ -80,7 +80,7 @@ code { word-break: break-all; display: block; margin-bottom: .5rem; }
 h2 { font-size: 1.05rem; margin: 1.25rem 0 .25rem; }
 
 /* Selector de emoji */
-.emoji-picker { display: grid; grid-template-columns: repeat(8, 1fr); gap: .35rem; }
+.emoji-picker { display: grid; grid-template-columns: repeat(8, 1fr); gap: .35rem; max-height: 13.5rem; overflow-y: auto; overscroll-behavior: contain; }
 .emoji-opt { padding: .35rem 0; font-size: 1.4rem; line-height: 1.2; background: transparent; border: 2px solid transparent; border-radius: 10px; }
 .emoji-opt.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
 
@@ -215,7 +215,19 @@ input[type=date] { min-width: 0; }
 .dock-menu { max-height: 50dvh; width: max-content; max-width: calc(100vw - 1.5rem); overflow-y: auto; position: absolute; right: 0; bottom: calc(100% + .6rem); min-width: 150px; padding: .3rem; border-radius: 18px; display: flex; flex-direction: column; }
 .dock-menu button { white-space: nowrap; background: none; color: var(--fg); text-align: left; padding: .65rem .9rem; border-radius: 12px; }
 .dock-add.solo { position: fixed; z-index: 14; right: max(.75rem, calc((100vw - 560px) / 2 + .75rem)); bottom: calc(.75rem + env(safe-area-inset-bottom)); }
+.dock-add.left { right: auto; }
+.dock-add.solo.left { left: max(.75rem, calc((100vw - 560px) / 2 + .75rem)); right: auto; }
+.dock-add.left .dock-menu { right: auto; left: 0; }
+.dock-logo { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.dock-plus:has(.dock-logo) { padding: 5px; overflow: hidden; }
+.app-switch { list-style: none; margin: 0; padding: 0; }
+.app-switch a { display: flex; align-items: center; gap: .65rem; padding: .5rem .6rem; border-radius: 14px; color: var(--fg); text-decoration: none; white-space: nowrap; }
+.app-switch a.current { background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 600; }
+.app-switch img { width: 32px; height: 32px; border-radius: 9px; }
+.dock-emoji { font-size: 1.7rem; line-height: 1; }
+.dock-emoji.small { font-size: 1.4rem; width: 32px; text-align: center; }
 .dock-panel { width: min(340px, calc(100vw - 1.5rem)); padding: .5rem .75rem; display: block; }
+.dock-panel:has(.app-switch) { width: max-content; padding: .3rem; }
 .dock-menu button:active { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .dock, .dock-plus, .dock-menu { background: var(--panel); }
