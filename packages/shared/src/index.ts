@@ -144,6 +144,29 @@ export interface SyncResponse {
 }
 export * from "./gastoco.js";
 
+// ---------- NotasCo: notas (markdown) + sincronización ----------
+// Mismo esquema que los items: LWW por `updatedAt`, borrado lógico, cursor `seq` del servidor.
+export const noteSchema = z.object({
+  id: z.string().uuid(),
+  title: z.string().trim().min(1).max(200),
+  /** Contenido en markdown */
+  content: z.string().max(50_000),
+  createdAt: z.number().int().nonnegative(),
+  deleted: z.boolean(),
+  updatedAt: z.number().int().nonnegative(),
+});
+export type Note = z.infer<typeof noteSchema>;
+
+export const noteSyncRequestSchema = z.object({
+  since: z.number().int().nonnegative(),
+  changes: z.array(noteSchema).max(500),
+});
+export type NoteSyncRequest = z.infer<typeof noteSyncRequestSchema>;
+export interface NoteSyncResponse {
+  items: Note[];
+  cursor: number;
+}
+
 // ---------- GastosCo: gastos + sincronización ----------
 // Mismo esquema que los items de CestaCo: LWW por `updatedAt`, borrado lógico, cursor `seq` del servidor.
 export const expenseSchema = z.object({

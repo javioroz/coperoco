@@ -22,6 +22,7 @@ import {
 import { bearer, createSession, destroySession, hashPassword, requireMember, requireUser, verifyPassword } from "./auth.js";
 import { newInviteCode } from "./codes.js";
 import { favorcoRoutes } from "./favorco.js";
+import { notascoRoutes } from "./notasco.js";
 import { viajecoRoutes } from "./viajeco.js";
 import { privatePasswordRoutes, publicPasswordRoutes } from "./passwords.js";
 import { pool } from "./db.js";
@@ -114,6 +115,7 @@ export async function routes(app: FastifyInstance) {
 
   app.register(async (priv) => {
     priv.addHook("preHandler", requireUser);
+    await priv.register(notascoRoutes); // NotasCo: notas markdown
     await priv.register(favorcoRoutes); // FavoresCo: favores + configuración de IA
     await priv.register(privatePasswordRoutes); // cambiar contraseña / restablecer la de un miembro
     await priv.register(viajecoRoutes); // ViajesCo: viajes + adjuntos

@@ -1,5 +1,5 @@
 import type {
-  AppId, Attachment, ChangePasswordInput, PasswordResetLink, ResetPasswordInput, TripPhoto, TripSyncRequest, TripSyncResponse, AuthResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, Invite, LlmConfigInput, LlmConfigStatus, Member, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
+  AppId, Attachment, ChangePasswordInput, PasswordResetLink, ResetPasswordInput, TripPhoto, TripSyncRequest, TripSyncResponse, AuthResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, NoteSyncRequest, NoteSyncResponse, Invite, LlmConfigInput, LlmConfigStatus, Member, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
 } from "@coperoco/shared";
 
 const TOKEN_KEY = "coperoco:session";
@@ -74,6 +74,7 @@ export const api = {
   createInvite: (id: string) => request<Invite>("POST", `/groups/${id}/invites`),
   invitePreview: (code: string) => request<InvitePreview>("GET", `/invites/${encodeURIComponent(code)}`),
   join: (code: string, choice: JoinGroupInput) => request<Group>("POST", `/invites/${encodeURIComponent(code)}/join`, choice),
+  syncNotes: (id: string, body: NoteSyncRequest) => request<NoteSyncResponse>("POST", `/groups/${id}/notes/sync`, body),
   syncFavors: (id: string, body: FavorSyncRequest) => request<FavorSyncResponse>("POST", `/groups/${id}/favors/sync`, body),
   llmConfig: (id: string) => request<LlmConfigStatus>("GET", `/groups/${id}/llm`),
   saveLlmConfig: (id: string, c: LlmConfigInput) => request<LlmConfigStatus>("PUT", `/groups/${id}/llm`, c),

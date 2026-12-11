@@ -5,9 +5,10 @@ import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useLiveQuery } from "dexie-react-hooks";
-import { useCallback, useEffect, useMemo, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { ApiError } from "../../api";
 import { CheckIcon, GripIcon, PlusIcon } from "../../components/icons";
+import Modal from "../../components/Modal";
 import SyncButton from "../../components/SyncButton";
 import { db, type LocalItem } from "../../db";
 import type { GroupContentProps } from "../registry";
@@ -68,7 +69,7 @@ function ItemRow({ item, sortable, editing, setEditing, onSave, onUpdate }: {
   );
 }
 
-export default function CestaContent({ group, onGone }: GroupContentProps) {
+export default function ShoppingTab({ group, onGone }: GroupContentProps) {
   const id = group.id;
   const items = useLiveQuery(
     () => db.items.where("groupId").equals(id).filter((i) => !i.deleted).toArray()
@@ -79,6 +80,8 @@ export default function CestaContent({ group, onGone }: GroupContentProps) {
 
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState("");
+  const [adding, setAdding] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [status, setStatus] = useState<"idle" | "syncing" | "offline" | "error">("idle");
 
@@ -140,6 +143,7 @@ export default function CestaContent({ group, onGone }: GroupContentProps) {
     if (!name.trim()) return;
     await addItem(id, name, quantity);
     setName(""); setQuantity("");
+    nameRef.current?.focus(); // el diálogo sigue abierto para añadir más
     void sync();
   }
 
@@ -158,13 +162,6 @@ export default function CestaContent({ group, onGone }: GroupContentProps) {
     <>
       <SyncButton status={status} pending={pending ?? 0} onClick={sync} />
 
-      <form onSubmit={add} className="row">
-        <input placeholder="Añadir item…" value={name} onChange={(e) => setName(e.target.value)} maxLength={200} autoFocus />
-        <input className="qty-input" placeholder="Cant." value={quantity} onChange={(e) => setQuantity(e.target.value)}
-          maxLength={50} aria-label="Cantidad (opcional)" />
-        <button className="squircle-btn" aria-label="Añadir" title="Añadir"><PlusIcon /></button>
-      </form>
-
       <ul className="list">
         <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={onDragEnd}>
           <SortableContext items={todo.map((i) => i.id)} strategy={verticalListSortingStrategy}>
@@ -172,8 +169,18 @@ export default function CestaContent({ group, onGone }: GroupContentProps) {
           </SortableContext>
         </DndContext>
         {done.map((i) => <ItemRow key={i.id} item={i} sortable={false} {...rowProps} />)}
-        {items?.length === 0 && <li className="muted">La cesta está vacía.</li>}
+        {items?.length === 0 && <li className="muted">La cesta está vacía. Pulsa + para añadir el primer item.</li>}
       </ul>
+
+      <button className="fab right" aria-label="Añadir item" onClick={() => setAdding(true)}><PlusIcon /></button>
+      <Modal open={adding} onClose={() => setAdding(false)} title="Añadir a la cesta" compact>
+        <form onSubmit={add} className="row">
+          <input ref={nameRef} placeholder="Item…" value={name} onChange={(e) => setName(e.target.value)} maxLength={200} autoFocus required aria-label="Nombre" />
+          <input className="qty-input" placeholder="Cant." value={quantity} onChange={(e) => setQuantity(e.target.value)}
+            maxLength={50} aria-label="Cantidad (opcional)" />
+          <button className="squircle-btn" aria-label="Añadir" title="Añadir"><PlusIcon /></button>
+        </form>
+      </Modal>
     </>
   );
 }

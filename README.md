@@ -7,7 +7,7 @@ Los grupos se comparten por invitación.
 
 | App | Estado |
 |---|---|
-| 🧺 **CestaCo** — lista de la compra compartida | funcional |
+| 🧺 **NotasCo** — lista de la compra y notas (markdown) compartidas | funcional |
 | 💸 **GastosCo** — gastos compartidos (estilo Splitwise/Tricount) | funcional |
 | 🤝 **FavoresCo** — favores entre amigos, con puntuación manual o por IA | funcional |
 | ✈️ **ViajesCo** — planes de viaje en grupo | funcional |
@@ -126,7 +126,7 @@ npm run db:up      # Postgres en docker
 npm run dev        # API :3000 + web :5173 (proxy /api)
 ```
 
-## CestaCo: cómo funciona el local-first
+## NotasCo (antes CestaCo): cómo funciona el local-first
 
 - La UI **solo lee/escribe en IndexedDB**; añadir/marcar/borrar items funciona sin conexión.
 - Cada item lleva `dirty=1` hasta que el servidor lo confirma.

@@ -1,10 +1,15 @@
 import Dexie, { type Table } from "dexie";
-import type { Expense, Favor, Group, Item, TripDoc, TripDocKind, TripDocOf } from "@coperoco/shared";
+import type { Expense, Favor, Group, Item, Note, TripDoc, TripDocKind, TripDocOf } from "@coperoco/shared";
 
 /** Item local: dirty=1 => hay cambios pendientes de enviar al servidor. */
 export interface LocalItem extends Item {
   groupId: string;
   dirty: 0 | 1; // 0/1 (IndexedDB no indexa booleanos)
+}
+/** Nota local (NotasCo), con la misma semántica de `dirty`. */
+export interface LocalNote extends Note {
+  groupId: string;
+  dirty: 0 | 1;
 }
 /** Gasto local (GastosCo), con la misma semántica de `dirty`. */
 export interface LocalExpense extends Expense {
@@ -38,6 +43,7 @@ class CoPeroCoDB extends Dexie {
   items!: Table<LocalItem, string>;
   expenses!: Table<LocalExpense, string>;
   favors!: Table<LocalFavor, string>;
+  notes!: Table<LocalNote, string>;
   tripDocs!: Table<LocalTripDoc, string>;
   members!: Table<LocalMember, [string, string]>;
   meta!: Table<Meta, string>;
@@ -63,11 +69,13 @@ class CoPeroCoDB extends Dexie {
     this.version(6).stores({}).upgrade((tx) => tx.table("members").clear());
     // v7: ViajesCo
     this.version(7).stores({ tripDocs: "id, groupId, kind, tripId, [groupId+dirty]" });
+    // v8: notas de NotasCo
+    this.version(8).stores({ notes: "id, groupId, [groupId+dirty]" });
   }
 }
 
 export const db = new CoPeroCoDB();
 
 export async function clearLocalData() {
-  await Promise.all([db.groups.clear(), db.items.clear(), db.expenses.clear(), db.favors.clear(), db.tripDocs.clear(), db.members.clear(), db.meta.clear()]);
+  await Promise.all([db.groups.clear(), db.items.clear(), db.expenses.clear(), db.favors.clear(), db.notes.clear(), db.tripDocs.clear(), db.members.clear(), db.meta.clear()]);
 }

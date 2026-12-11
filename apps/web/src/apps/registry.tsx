@@ -1,7 +1,8 @@
 import type { ComponentType } from "react";
 import type { AppId, Group } from "@coperoco/shared";
 import { logos } from "../assets/logos";
-import CestaContent, { CestaBadge } from "./cestaco/CestaContent";
+import { CestaBadge } from "./cestaco/CestaContent";
+import NotasContent from "./cestaco/NotasContent";
 import FavorContent, { FavorBadge } from "./favorco/FavorContent";
 import FavorSettings from "./favorco/FavorSettings";
 import GastoContent, { GastoBadge } from "./gastoco/GastoContent";
@@ -32,8 +33,8 @@ export interface AppDef {
 
 export const APPS: AppDef[] = [
   {
-    id: "cestaco", name: "CestaCo", logo: logos.cestaco, tagline: "Lista de la compra compartida", color: "#2ECC71", ready: true,
-    Content: CestaContent, Badge: CestaBadge,
+    id: "cestaco", name: "NotasCo", logo: logos.cestaco, tagline: "Lista de la compra y notas compartidas", color: "#2ECC71", ready: true,
+    Content: NotasContent, Badge: CestaBadge,
   },
   {
     id: "gastoco", name: "GastosCo", logo: logos.gastoco, tagline: "Gastos compartidos", color: "#F5B041", ready: true,
