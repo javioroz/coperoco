@@ -74,8 +74,11 @@ export async function viajecoRoutes(app: FastifyInstance) {
     const res = await fetch(
       `https://api.unsplash.com/search/photos?per_page=9&orientation=landscape&content_filter=high&query=${encodeURIComponent(q)}`,
       { headers: { Authorization: `Client-ID ${UNSPLASH_KEY}`, "Accept-Version": "v1" }, signal: AbortSignal.timeout(8000) },
-    ).catch(() => null);
-    if (!res?.ok) return reply.code(502).send({ error: res?.status === 403 ? "Se ha agotado el límite de búsquedas de fotos; inténtalo más tarde" : "No se pudo buscar fotos" });
+    ).catch((e: unknown) => { req.log.error({ err: e instanceof Error ? { message: e.message, cause: String((e as { cause?: unknown }).cause ?? "") } : e }, "Unsplash: sin respuesta"); return null; });
+    if (!res?.ok) {
+      if (res) req.log.error({ status: res.status, body: (await res.text().catch(() => "")).slice(0, 300) }, "Unsplash: respuesta de error");
+      return reply.code(502).send({ error: res?.status === 403 ? "Se ha agotado el límite de búsquedas de fotos; inténtalo más tarde" : res?.status === 401 ? "La clave de Unsplash del servidor no es válida" : "No se pudo buscar fotos" });
+    }
     const body = (await res.json()) as { results: { id: string; urls: { small: string; regular: string }; user: { name: string; links: { html: string } }; links: { download_location: string } }[] };
     const photos: TripPhoto[] = body.results.map((r) => ({
       id: r.id, thumb: r.urls.small, url: r.urls.regular, author: r.user.name,
