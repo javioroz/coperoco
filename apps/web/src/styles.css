@@ -86,22 +86,21 @@ h2 { font-size: 1.05rem; margin: 1.25rem 0 .25rem; }
 
 /* Botón flotante + */
 main.with-fab { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
-.fab {
-  position: fixed; left: 50%; transform: translateX(-50%); z-index: 15;
-  bottom: calc(1.25rem + env(safe-area-inset-bottom));
-  width: 64px; height: 64px; padding: 0; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 6px 16px rgb(0 0 0 / .35);
-}
-.fab svg { width: 32px; height: 32px; stroke-width: 2.5; }
-.fab:active { transform: translateX(-50%) scale(.94); }
 
 /* Pop-up */
 .modal-root { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 1rem; }
 .backdrop.shown { opacity: 1; }
+.modal-root .backdrop { background: rgb(0 0 0 / .3); }
 .modal-root.compact { align-items: flex-start; padding-top: 4.5rem; }
 .modal-root.compact .backdrop { background: rgb(0 0 0 / .12); }
-.modal { position: relative; width: min(100%, 420px); max-height: 90dvh; overflow-y: auto; background: var(--panel); color: var(--fg); border-radius: 16px; box-shadow: 0 12px 40px rgb(0 0 0 / .4); }
+.modal {
+  position: relative; width: min(100%, 420px); max-height: 90dvh; overflow-y: auto; color: var(--fg); border-radius: 20px;
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
+  box-shadow: 0 12px 40px rgb(0 0 0 / .35), inset 0 1px 0 rgb(255 255 255 / .35);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .modal { background: var(--panel); } }
 .modal-body { padding: 1rem; display: flex; flex-direction: column; gap: 1rem; }
 .modal .drawer-head .icon-btn:active { background: var(--line); }
 .stack { display: flex; flex-direction: column; gap: .9rem; }
@@ -215,6 +214,8 @@ input[type=date] { min-width: 0; }
 .dock-plus:active { transform: scale(.94); }
 .dock-menu { max-height: 50dvh; width: max-content; max-width: calc(100vw - 1.5rem); overflow-y: auto; position: absolute; right: 0; bottom: calc(100% + .6rem); min-width: 150px; padding: .3rem; border-radius: 18px; display: flex; flex-direction: column; }
 .dock-menu button { white-space: nowrap; background: none; color: var(--fg); text-align: left; padding: .65rem .9rem; border-radius: 12px; }
+.dock-add.solo { position: fixed; z-index: 14; right: max(.75rem, calc((100vw - 560px) / 2 + .75rem)); bottom: calc(.75rem + env(safe-area-inset-bottom)); }
+.dock-panel { width: min(340px, calc(100vw - 1.5rem)); padding: .5rem .75rem; display: block; }
 .dock-menu button:active { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .dock, .dock-plus, .dock-menu { background: var(--panel); }

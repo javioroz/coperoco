@@ -7,7 +7,7 @@ import { api } from "../api";
 import { useAuth } from "../auth";
 import EmojiPicker from "../components/EmojiPicker";
 import Header from "../components/Header";
-import { PlusIcon } from "../components/icons";
+import { AddButton } from "../components/Dock";
 import Modal from "../components/Modal";
 import UserMenu from "../components/UserMenu";
 import { db } from "../db";
@@ -88,9 +88,7 @@ export default function GroupsPage() {
         </ul>
       </main>
 
-      <button className="fab" aria-label={"Crear o unirse a un grupo"} onClick={() => setModalOpen(true)}>
-        <PlusIcon />
-      </button>
+      <AddButton solo label="Crear o unirse a un grupo" onClick={() => setModalOpen(true)} />
 
       <Modal open={modalOpen} onClose={closeModal} title="Añadir grupo">
         <div className="tabs" role="tablist">

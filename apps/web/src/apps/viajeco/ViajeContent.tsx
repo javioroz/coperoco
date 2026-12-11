@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { tripDays } from "@coperoco/shared";
 import { ApiError } from "../../api";
-import { PlusIcon } from "../../components/icons";
+import { AddButton } from "../../components/Dock";
 import SyncButton from "../../components/SyncButton";
 import { db, type LDoc } from "../../db";
 import { refreshMembers } from "../../members";
@@ -73,8 +73,11 @@ export default function ViajeContent({ group, onGone, subId }: GroupContentProps
             {trips.map((t) => <TripCard key={t.id} groupId={id} trip={t} />)}
             {docs && trips.length === 0 && <li className="muted">Aún no hay viajes. Pulsa + para planear el primero.</li>}
           </ul>
-          <p className="center"><button className="link" onClick={() => setImporting(true)}>Importar viaje desde un archivo</button></p>
-          <button className="fab" aria-label="Nuevo viaje" onClick={() => setModal("new")}><PlusIcon /></button>
+          <div className="dock-spacer" />
+          <AddButton solo label="Añadir viaje" menu={[
+            { label: "Crear viaje nuevo", onClick: () => setModal("new") },
+            { label: "Importar viaje desde un archivo", onClick: () => setImporting(true) },
+          ]} />
           <ImportModal open={importing} groupId={id} onClose={() => setImporting(false)}
             onImported={(tid) => { setImporting(false); void ts.sync(); nav(`/g/${id}/viajeco/${tid}`); }} />
           <TripModal target={modal} groupId={id} onClose={() => setModal(null)} onSaved={() => void ts.sync()} />
