@@ -19,7 +19,7 @@ const cls = (n: number) => (n > 0 ? "score-pos" : n < 0 ? "score-neg" : "");
 export function FavorBadge({ groupId }: { groupId: string }) {
   const me = useMe(groupId);
   const total = useLiveQuery(async () => {
-    const fs = await db.favors.where("groupId").equals(groupId).filter((f) => !f.deleted && f.madeBy === me).toArray();
+    const fs = await db.favors.where("groupId").equals(groupId).filter((f) => !f.deleted && !!me && f.madeBy.includes(me)).toArray();
     return fs.reduce((s, f) => s + f.score, 0);
   }, [groupId, me]) ?? 0;
   return <span className={`badge ${total === 0 ? "zero" : total < 0 ? "neg" : ""}`} aria-label={`Tu puntuación: ${total}`}>{signed(total)}</span>;
@@ -98,8 +98,7 @@ export default function FavorContent({ group, onGone }: GroupContentProps) {
                         <span className={`fav-score ${cls(f.score)}`}>{signed(f.score)}</span>
                       </span>
                       <span className="fav-detail">
-                        Hecho por {nameOf(f.madeBy)}{f.madeBy === me ? " (tú)" : ""}
-                        {f.affected.length > 0 && ` · para ${f.affected.map(nameOf).join(", ")}`}
+                        Hecho por {f.madeBy.map((id) => nameOf(id) + (id === me ? " (tú)" : "")).join(", ")}
                       </span>
                       {f.ai && f.aiComment && <span className="ai-note">🤖 {f.aiComment}</span>}
                     </button>

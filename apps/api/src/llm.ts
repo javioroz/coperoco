@@ -5,13 +5,12 @@ export interface LlmConfig { endpoint: string; model: string; apiKey: string }
 
 export interface FavorContext {
   groupName: string;
-  makerName: string;
-  /** nombres de a quién afecta; vacío = sin destinatario concreto */
-  affectedNames: string[];
+  /** quienes hacen el favor (uno o varios) */
+  makerNames: string[];
   memberCount: number;
   description: string;
   date: string;
-  /** historial reciente de quien hace el favor */
+  /** historial reciente de quien(es) hace(n) el favor */
   history: { description: string; score: number }[];
   totalScore: number;
   previousNicknames: string[];
@@ -23,8 +22,8 @@ export class LlmError extends Error {}
 const SYSTEM_PROMPT = `Eres el juez sarcástico e ingenioso de un grupo de amigos que usa CoPeroCo para llevar la cuenta de los favores que se hacen.
 Tu trabajo es, para el favor que se te describe:
 1. Comentarlo con humor y sarcasmo (2-3 frases, en español).
-2. Puntuarlo de -10 a +10 según su importancia e impacto REAL, teniendo en cuenta a cuántas personas afecta.
-3. Ponerle a quien lo hizo un mote creativo y cambiante, basándote en su historial.
+2. Puntuarlo de -10 a +10 según su importancia e impacto REAL, teniendo en cuenta que siempre afecta a todo el grupo. Si lo hacen varias personas, la puntuación es la de cada una de ellas.
+3. Ponerle a quien lo hizo (si es una sola persona) un mote creativo y cambiante, basándote en su historial.
 
 REGLAS DE PUNTUACIÓN (la puntuación es para quien hace el favor):
 - Un favor enorme que afecta a todo el grupo: +9 a +10.
@@ -41,15 +40,15 @@ Responde SIEMPRE con un JSON válido y nada más (sin markdown), con esta estruc
 {"comment": "comentario ingenioso", "score": <entero de -10 a 10>, "nickname": "mote de menos de 30 caracteres"}`;
 
 export function buildUserPrompt(c: FavorContext): string {
-  const who = c.affectedNames.length === 0 ? "ninguna persona en concreto" : c.affectedNames.length === c.memberCount - 1 && c.memberCount > 2 ? `todo el grupo (${c.affectedNames.join(", ")})` : c.affectedNames.join(", ");
+  const makers = c.makerNames.join(", ");
+  const several = c.makerNames.length > 1;
   const hist = c.history.length ? c.history.map((h) => `- "${h.description}" (${h.score > 0 ? "+" : ""}${h.score})`).join("\n") : "(aún no ha hecho ningún favor)";
   return `Grupo: ${c.groupName} (${c.memberCount} miembros)
-Quien hace el favor: ${c.makerName} (puntos acumulados: ${c.totalScore})
-Afecta a: ${who}
+${several ? "Quienes hacen el favor" : "Quien hace el favor"}: ${makers}${several ? "" : ` (puntos acumulados: ${c.totalScore})`}
 Fecha: ${c.date}
 Descripción del favor: ${c.description}
 
-Favores anteriores de ${c.makerName}:
+Favores anteriores de ${makers}:
 ${hist}
 ${c.previousNicknames.length ? `\nMotes que ya ha tenido (invéntate uno distinto): ${c.previousNicknames.join(", ")}\n` : ""}
 Evalúa este favor según las reglas.`;

@@ -71,6 +71,12 @@ class CoPeroCoDB extends Dexie {
     this.version(7).stores({ tripDocs: "id, groupId, kind, tripId, [groupId+dirty]" });
     // v8: notas de NotasCo
     this.version(8).stores({ notes: "id, groupId, [groupId+dirty]" });
+    // v9: un favor lo hacen varias personas (madeBy pasa a lista) y ya no guarda a quién afecta
+    this.version(9).stores({}).upgrade((tx) =>
+      tx.table("favors").toCollection().modify((f) => {
+        if (typeof f.madeBy === "string") f.madeBy = [f.madeBy];
+        delete f.affected;
+      }));
   }
 }
 

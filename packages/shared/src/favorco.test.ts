@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pickRaffle, rankMembers, raffleWeights, type FavorLike } from "./favorco.js";
 
-const f = (id: string, madeBy: string, score: number, date: string, extra: Partial<FavorLike> = {}): FavorLike => ({ id, madeBy, score, date, ...extra });
+const f = (id: string, madeBy: string | string[], score: number, date: string, extra: Partial<FavorLike> = {}): FavorLike => ({ id, madeBy: Array.isArray(madeBy) ? madeBy : [madeBy], score, date, ...extra });
 
 test("ranking: suma de puntos por quien hizo el favor, de más a menos", () => {
   const r = rankMembers([f("1", "A", 5, "2026-01-01"), f("2", "B", 9, "2026-01-02"), f("3", "A", 3, "2026-01-03")], ["A", "B", "C"]);

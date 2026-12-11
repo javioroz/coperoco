@@ -43,8 +43,7 @@ async function doSync(groupId: string) {
 // ---------- Mutaciones locales (offline-first) ----------
 export interface FavorInput {
   description: string;
-  madeBy: string;
-  affected: string[];
+  madeBy: string[];
   date: string; // YYYY-MM-DD
   score: number;
   ai: boolean;

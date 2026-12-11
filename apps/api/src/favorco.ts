@@ -39,18 +39,18 @@ export async function favorcoRoutes(app: FastifyInstance) {
       for (const c of changes) {
         // LWW: solo gana si es más reciente. Un favor no puede cambiar de grupo.
         await client.query(
-          `INSERT INTO favors (id, group_id, description, made_by, affected, date, score, ai, ai_comment, nickname, created_at, deleted, updated_at)
-           VALUES ($1,$2,$3,$4,$5::uuid[],$6,$7,$8,$9,$10,$11,$12,$13)
+          `INSERT INTO favors (id, group_id, description, made_by, date, score, ai, ai_comment, nickname, created_at, deleted, updated_at)
+           VALUES ($1,$2,$3,$4::uuid[],$5,$6,$7,$8,$9,$10,$11,$12)
            ON CONFLICT (id) DO UPDATE SET
-             description = EXCLUDED.description, made_by = EXCLUDED.made_by, affected = EXCLUDED.affected, date = EXCLUDED.date,
+             description = EXCLUDED.description, made_by = EXCLUDED.made_by, date = EXCLUDED.date,
              score = EXCLUDED.score, ai = EXCLUDED.ai, ai_comment = EXCLUDED.ai_comment, nickname = EXCLUDED.nickname,
              deleted = EXCLUDED.deleted, updated_at = EXCLUDED.updated_at, seq = nextval('favors_seq'), changed_at = now()
            WHERE favors.group_id = EXCLUDED.group_id AND favors.updated_at < EXCLUDED.updated_at`,
-          [c.id, id, c.description, c.madeBy, c.affected, c.date, c.score, c.ai, c.aiComment, c.nickname, c.createdAt, c.deleted, c.updatedAt],
+          [c.id, id, c.description, c.madeBy, c.date, c.score, c.ai, c.aiComment, c.nickname, c.createdAt, c.deleted, c.updatedAt],
         );
       }
       const { rows } = await client.query(
-        `SELECT id, description, made_by AS "madeBy", affected, date, score, ai, ai_comment AS "aiComment", nickname,
+        `SELECT id, description, made_by AS "madeBy", date, score, ai, ai_comment AS "aiComment", nickname,
                 created_at AS "createdAt", deleted, updated_at AS "updatedAt", seq
          FROM favors WHERE group_id = $1 AND (seq > $2 OR id = ANY($3::uuid[])) ORDER BY seq`,
         [id, since, changes.map((c) => c.id)],
@@ -143,21 +143,22 @@ export async function favorcoRoutes(app: FastifyInstance) {
     // Solo miembros actuales: no se envían al proveedor nombres de personas ajenas al grupo
     const members = (await pool.query("SELECT id, name AS username FROM memberships WHERE group_id = $1", [id])).rows as { id: string; username: string }[];
     const name = new Map(members.map((m) => [m.id, m.username]));
-    if (!name.has(input.madeBy)) return reply.code(400).send({ error: "Quien hace el favor debe ser miembro del grupo" });
-    const affected = input.affected.filter((a) => a !== input.madeBy && name.has(a));
+    if (!input.madeBy.every((m) => name.has(m))) return reply.code(400).send({ error: "Quienes hacen el favor deben ser miembros del grupo" });
+    const single = input.madeBy.length === 1;
 
     const history = (await pool.query(
-      "SELECT description, score FROM favors WHERE group_id=$1 AND made_by=$2 AND NOT deleted ORDER BY date DESC, created_at DESC LIMIT 5", [id, input.madeBy])).rows;
-    const total = (await pool.query("SELECT COALESCE(SUM(score),0)::int AS s FROM favors WHERE group_id=$1 AND made_by=$2 AND NOT deleted", [id, input.madeBy])).rows[0].s as number;
+      "SELECT description, score FROM favors WHERE group_id=$1 AND made_by && $2::uuid[] AND NOT deleted ORDER BY date DESC, created_at DESC LIMIT 5", [id, input.madeBy])).rows;
+    const total = (await pool.query("SELECT COALESCE(SUM(score),0)::int AS s FROM favors WHERE group_id=$1 AND made_by && $2::uuid[] AND NOT deleted", [id, input.madeBy])).rows[0].s as number;
     const nicks = (await pool.query(
-      "SELECT DISTINCT nickname FROM favors WHERE group_id=$1 AND made_by=$2 AND nickname <> '' AND NOT deleted LIMIT 5", [id, input.madeBy])).rows.map((r) => r.nickname as string);
+      "SELECT DISTINCT nickname FROM favors WHERE group_id=$1 AND made_by && $2::uuid[] AND nickname <> '' AND NOT deleted LIMIT 5", [id, input.madeBy])).rows.map((r) => r.nickname as string);
 
     try {
       const out: FavorEvaluation = await evaluateFavor({ endpoint: cfgRow.endpoint, model: cfgRow.model, apiKey }, {
-        groupName: group.name, makerName: name.get(input.madeBy)!, affectedNames: affected.map((a) => name.get(a)!), memberCount: members.length,
+        groupName: group.name, makerNames: input.madeBy.map((m) => name.get(m)!), memberCount: members.length,
         description: input.description, date: input.date, history, totalScore: total, previousNicknames: nicks,
       });
-      return out;
+      // Un mote es de una persona: si el favor es de varias, no se asigna ninguno
+      return single ? out : { ...out, nickname: "" };
     } catch (e) {
       if (e instanceof LlmError) return reply.code(502).send({ error: e.message });
       throw e;

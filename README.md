@@ -50,8 +50,8 @@ Los grupos se comparten por invitación.
 ## FavoresCo: cómo funciona
 
 - Pestañas **Favores** (lista local-first con sincronización automática) y **Ranking** (clasificación de amistad + sorteo de la próxima tarea).
-- Un favor: descripción, **quién lo hizo** (recibe los puntos), **a quién afecta** (uno, varios o todos), fecha y puntuación de **−10 a +10**.
-- La puntuación es **manual** (deslizador) o la pone una **IA**, que además escribe un comentario y le asigna un mote a quien hizo el favor.
+- Un favor: descripción, **quién lo hizo** (una o varias personas; cada una recibe los puntos; un favor siempre afecta al grupo), fecha y puntuación de **−10 a +10**.
+- La puntuación es **manual** (deslizador) o la pone una **IA**, que además escribe un comentario y le asigna un mote a quien hizo el favor (solo si lo hizo una persona).
 - **Ranking**: suma de puntos por persona; el sorteo reparte la próxima tarea con probabilidad **inversa** a los puntos (`packages/shared/src/favorco.ts`, con tests).
 
 ### Puntuación con IA
@@ -64,7 +64,7 @@ El **creador del grupo** la configura en *Ajustes → Puntuación con IA* (endpo
 - Cada sesión puede puntuar como máximo 30 favores por hora (la cuota de la API es del creador del grupo).
 - **Protección SSRF**: como el endpoint lo elige un usuario, el servidor solo conecta por **HTTPS al puerto 443 de direcciones públicas**; rechaza IPs internas, localhost y redirecciones, y lo comprueba sobre la IP real de la conexión (a prueba de DNS rebinding).
   Si quieres usar un modelo **local** (p. ej. Ollama en tu red) pon `LLM_ALLOW_PRIVATE=1` en la API: **desactiva esa protección**, úsalo solo si sabes lo que haces.
-- Un favor puntuado por IA solo se vuelve a evaluar si cambias la descripción, quién lo hizo o a quién afecta.
+- Un favor puntuado por IA solo se vuelve a evaluar si cambias la descripción o quién lo hizo.
 
 ## ViajesCo: cómo funciona
 

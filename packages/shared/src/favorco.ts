@@ -2,8 +2,8 @@
 
 export interface FavorLike {
   id: string;
-  /** quien hizo el favor: es quien recibe los puntos */
-  madeBy: string;
+  /** quienes hicieron el favor: cada uno recibe los puntos */
+  madeBy: string[];
   /** -10..+10 */
   score: number;
   nickname?: string;
@@ -22,16 +22,18 @@ export interface RankEntry {
 }
 
 /**
- * Clasificación: suma de los puntos de los favores que ha hecho cada persona, de más a menos.
+ * Clasificación: suma de los puntos de los favores en los que ha participado cada persona, de más a menos.
  * Incluye a `memberIds` aunque no hayan hecho ningún favor (0 puntos). El mote es el del favor más reciente que lo tenga.
  */
 export function rankMembers(favors: FavorLike[], memberIds: string[]): RankEntry[] {
   const byMember = new Map<string, FavorLike[]>(memberIds.map((id) => [id, []]));
   for (const f of favors) {
     if (f.deleted) continue;
-    const list = byMember.get(f.madeBy) ?? [];
-    list.push(f);
-    byMember.set(f.madeBy, list);
+    for (const id of f.madeBy) {
+      const list = byMember.get(id) ?? [];
+      list.push(f);
+      byMember.set(id, list);
+    }
   }
   const entries: RankEntry[] = [...byMember].map(([memberId, list]) => {
     const latest = [...list]

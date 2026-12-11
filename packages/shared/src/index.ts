@@ -210,10 +210,8 @@ export * from "./favorco.js";
 export const favorSchema = z.object({
   id: z.string().uuid(),
   description: z.string().trim().min(1).max(300),
-  /** quien hizo el favor (recibe los puntos) */
-  madeBy: z.string().uuid(),
-  /** a quién afecta / beneficia (puede estar vacío = sin destinatario concreto) */
-  affected: z.array(z.string().uuid()).max(100).refine((a) => new Set(a).size === a.length, "duplicados"),
+  /** quienes hicieron el favor (cada uno recibe los puntos). Al menos uno. */
+  madeBy: z.array(z.string().uuid()).min(1).max(100).refine((a) => new Set(a).size === a.length, "duplicados"),
   /** Día del favor, YYYY-MM-DD */
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   /** Puntuación -10..+10 (manual o puesta por la IA) */
@@ -262,8 +260,7 @@ export interface LlmConfigStatus {
 
 export const evaluateFavorSchema = z.object({
   description: z.string().trim().min(1).max(300),
-  madeBy: z.string().uuid(),
-  affected: z.array(z.string().uuid()).max(100),
+  madeBy: z.array(z.string().uuid()).min(1).max(100).refine((a) => new Set(a).size === a.length, "duplicados"),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 export type EvaluateFavorInput = z.infer<typeof evaluateFavorSchema>;

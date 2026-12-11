@@ -27,7 +27,7 @@ export default function RankingTab({ favors, members, me, nameOf }: Props) {
   const prize = mode === "prize";
 
   const ranking = useMemo(() => {
-    const ids = [...new Set([...members.map((m) => m.id), ...favors.map((f) => f.madeBy)])];
+    const ids = [...new Set([...members.map((m) => m.id), ...favors.flatMap((f) => f.madeBy)])];
     return rankMembers(favors, ids);
   }, [favors, members]);
   const top = Math.max(1, ...ranking.map((r) => r.score));
@@ -40,7 +40,7 @@ export default function RankingTab({ favors, members, me, nameOf }: Props) {
 
   // --- Detalle de una persona ---
   if (selected) {
-    const mine = favors.filter((f) => f.madeBy === selected).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+    const mine = favors.filter((f) => f.madeBy.includes(selected)).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
     const total = mine.reduce((s, f) => s + f.score, 0);
     return (
       <>

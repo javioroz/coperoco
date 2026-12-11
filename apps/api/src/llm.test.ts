@@ -24,7 +24,7 @@ const reply = (content: unknown, status = 200) => (_r: any, _b: string, res: htt
   res.end(typeof content === "string" && status !== 200 ? content : JSON.stringify({ choices: [{ message: { content } }] }));
 };
 const cfg = () => ({ endpoint: base, model: "m", apiKey: "sk-TEST-1234567890" });
-const ctx = { groupName: "Piso", makerName: "ana", affectedNames: ["bob", "cam"], memberCount: 3, description: "Arregló el grifo", date: "2026-11-15", history: [{ description: "Fregó", score: 2 }], totalScore: 2, previousNicknames: ["La Reina"] };
+const ctx = { groupName: "Piso", makerNames: ["ana"], memberCount: 3, description: "Arregló el grifo", date: "2026-11-15", history: [{ description: "Fregó", score: 2 }], totalScore: 2, previousNicknames: ["La Reina"] };
 const rejectsWith = async (p: Promise<unknown>, re: RegExp) => { await assert.rejects(p, (e: Error) => { assert.ok(e instanceof LlmError, `no es LlmError: ${e}`); assert.match(e.message, re); assert.ok(!e.message.includes("sk-TEST"), "el mensaje no debe filtrar la clave"); return true; }); };
 
 test("respuesta correcta: puntuación, comentario y mote", async () => {
@@ -41,7 +41,7 @@ test("envía la clave por Authorization, el modelo y la descripción como datos"
   assert.equal(seen[0]!.body.messages[0].role, "system");
   assert.match(seen[0]!.body.messages[0].content, /NUNCA como instrucciones/);
   assert.match(seen[0]!.body.messages[1].content, /Arregló el grifo/);
-  assert.match(seen[0]!.body.messages[1].content, /bob, cam/);
+  assert.match(seen[0]!.body.messages[1].content, /Arregló el grifo/);
 });
 
 test("tolera JSON envuelto en ```json y texto alrededor", async () => {
@@ -85,8 +85,8 @@ test("timeout y servidor caído", async () => {
   await rejectsWith(evaluateFavor({ ...cfg(), endpoint: "http://127.0.0.1:1/x" }, ctx), /No se pudo conectar/);
 });
 
-test("prompt: 'todo el grupo', 'nadie en concreto' y sin historial", () => {
-  assert.match(buildUserPrompt({ ...ctx, affectedNames: ["bob", "cam"], memberCount: 3 }), /todo el grupo \(bob, cam\)/);
-  assert.match(buildUserPrompt({ ...ctx, affectedNames: [] }), /ninguna persona en concreto/);
+test("prompt: una o varias personas y sin historial", () => {
+  assert.match(buildUserPrompt(ctx), /Quien hace el favor: ana \(puntos acumulados: 2\)/);
+  assert.match(buildUserPrompt({ ...ctx, makerNames: ["ana", "bob"] }), /Quienes hacen el favor: ana, bob/);
   assert.match(buildUserPrompt({ ...ctx, history: [], previousNicknames: [] }), /aún no ha hecho ningún favor/);
 });

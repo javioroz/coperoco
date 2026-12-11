@@ -35,13 +35,13 @@ function FavorForm({ target, groupId, me, members, nameOf, onClose, onSaved }: O
   // Quién puede aparecer: miembros activos + (al editar) los ya referenciados que ya no están
   const candidates = members.map((m) => m.id);
   if (!candidates.includes(me)) candidates.push(me);
-  if (editing) for (const id of [editing.madeBy, ...editing.affected]) if (!candidates.includes(id)) candidates.push(id);
+  if (editing) for (const id of editing.madeBy) if (!candidates.includes(id)) candidates.push(id);
   const active = new Set(members.map((m) => m.id)).add(me);
   const label = (id: string) => `${nameOf(id)}${id === me ? " (tú)" : ""}${active.has(id) ? "" : " (ex)"}`;
 
   const [description, setDescription] = useState(editing?.description ?? "");
-  const [madeBy, setMadeBy] = useState(editing?.madeBy ?? me);
-  const [affected, setAffected] = useState<Set<string>>(new Set(editing ? editing.affected : candidates.filter((id) => id !== me)));
+  // Quién lo hizo: por defecto el creador; se pueden marcar varias personas
+  const [makers, setMakers] = useState<string[]>(editing?.madeBy ?? [me]);
   const [date, setDate] = useState(editing?.date ?? todayISO());
   const [useAI, setUseAI] = useState(editing?.ai ?? false);
   const [score, setScore] = useState(editing?.score ?? 0);
@@ -55,10 +55,9 @@ function FavorForm({ target, groupId, me, members, nameOf, onClose, onSaved }: O
     : !llm.available ? "El servidor no tiene activada la puntuación con IA."
     : !llm.configured ? "El creador del grupo debe configurar la IA en Ajustes." : "";
 
-  const others = candidates.filter((id) => id !== madeBy);
-  const affectedList = others.filter((id) => affected.has(id));
-  const toggle = (id: string) => setAffected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const changeMaker = (id: string) => { setMadeBy(id); setAffected((s) => { const n = new Set(s); n.delete(id); return n; }); };
+  const toggleMaker = (id: string) => setMakers((cur) =>
+    cur.includes(id) ? (cur.length > 1 ? cur.filter((x) => x !== id) : cur) : candidates.filter((c) => c === id || cur.includes(c)));
+  const makersLabel = makers.map(label).join(", ");
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -66,15 +65,16 @@ function FavorForm({ target, groupId, me, members, nameOf, onClose, onSaved }: O
     setError("");
     if (!description.trim()) return setError("Describe el favor");
 
-    let data = { description: description.trim(), madeBy, affected: affectedList, date, score, ai: false, aiComment: "", nickname: "" };
+    if (makers.length === 0) return setError("Elige quién hizo el favor");
+    let data = { description: description.trim(), madeBy: makers, date, score, ai: false, aiComment: "", nickname: "" };
     if (useAI) {
       // Si ya estaba puntuado por la IA y no cambia nada relevante, se conserva su puntuación (no se gasta otra llamada)
-      const unchanged = editing?.ai && editing.description === data.description && editing.madeBy === madeBy && sameSet(editing.affected, affectedList);
+      const unchanged = editing?.ai && editing.description === data.description && sameSet(editing.madeBy, makers);
       if (unchanged && editing) data = { ...data, score: editing.score, ai: true, aiComment: editing.aiComment, nickname: editing.nickname };
       else {
         setBusy(true);
         try {
-          const ev = await api.evaluateFavor(groupId, { description: data.description, madeBy, affected: affectedList, date });
+          const ev = await api.evaluateFavor(groupId, { description: data.description, madeBy: makers, date });
           data = { ...data, score: ev.score, ai: true, aiComment: ev.comment, nickname: ev.nickname };
         } catch (err) {
           setBusy(false);
@@ -102,26 +102,19 @@ function FavorForm({ target, groupId, me, members, nameOf, onClose, onSaved }: O
       <textarea placeholder="¿Qué favor ha hecho? (p. ej. «Arregló el grifo del baño»)" value={description}
         onChange={(e) => setDescription(e.target.value)} maxLength={300} rows={2} required autoFocus />
 
-      <label className="field">
-        <span>Hecho por</span>
-        <select value={madeBy} onChange={(e) => changeMaker(e.target.value)}>
-          {candidates.map((id) => <option key={id} value={id}>{label(id)}</option>)}
-        </select>
-      </label>
-
       <div className="field">
-        <div className="row between" style={{ margin: 0 }}>
-          <span>Afecta a</span>
-          <button type="button" className="link" onClick={() => setAffected(affectedList.length === others.length ? new Set() : new Set(others))}>
-            {affectedList.length === others.length ? "Ninguno" : "Todos"}
-          </button>
-        </div>
-        <ul className="check-list">
-          {others.map((id) => (
-            <li key={id}><label><input type="checkbox" checked={affected.has(id)} onChange={() => toggle(id)} /><span>{label(id)}</span></label></li>
-          ))}
-          {others.length === 0 && <li className="muted">No hay más miembros en el grupo.</li>}
-        </ul>
+        <span>Hecho por</span>
+        <details className="dropdown">
+          <summary>{makersLabel}</summary>
+          <ul className="check-list">
+            {candidates.map((id) => (
+              <li key={id}><label>
+                <input type="checkbox" checked={makers.includes(id)} onChange={() => toggleMaker(id)} />
+                <span>{label(id)}</span>
+              </label></li>
+            ))}
+          </ul>
+        </details>
       </div>
 
       <label className="field">
@@ -144,7 +137,7 @@ function FavorForm({ target, groupId, me, members, nameOf, onClose, onSaved }: O
         </div>
       )}
       {editing?.ai && useAI && aiReady && (
-        <p className="muted"><small>Puntuación actual de la IA: <strong>{signed(editing.score)}</strong>. Solo se vuelve a puntuar si cambias el favor, quién lo hizo o a quién afecta.</small></p>
+        <p className="muted"><small>Puntuación actual de la IA: <strong>{signed(editing.score)}</strong>. Solo se vuelve a puntuar si cambias el favor o quién lo hizo.</small></p>
       )}
 
       {error && <p className="error">{error}</p>}
