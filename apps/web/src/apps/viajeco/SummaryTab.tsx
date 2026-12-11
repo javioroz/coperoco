@@ -1,12 +1,13 @@
 import { TASK_LABELS, tripDates, type TaskLabel } from "@coperoco/shared";
 import { useMemo, useState, type FormEvent } from "react";
-import { PlusIcon } from "../../components/icons";
+import { CalendarIcon } from "../../components/icons";
 import Modal from "../../components/Modal";
 import type { LDoc, LocalMember } from "../../db";
 import ActivityModal from "./ActivityModal";
 import IdeaModal from "./IdeaModal";
 import { byPosition } from "./order";
 import TripMap from "./TripMap";
+import type { Adding } from "./TripDetail";
 import { addDoc, patchDoc, removeDoc } from "./sync";
 
 interface Props {
@@ -19,9 +20,12 @@ interface Props {
   members: LocalMember[];
   nameOf: (id: string) => string;
   onChange: () => void;
+  /** Lo que pide crear el + del dock (tarea o idea). */
+  adding: Adding;
+  onAddClose: () => void;
 }
 
-export default function SummaryTab({ groupId, trip, tasks, ideas, activities, members, nameOf, onChange }: Props) {
+export default function SummaryTab({ groupId, trip, tasks, ideas, activities, members, nameOf, onChange, adding, onAddClose }: Props) {
   const d = trip.data;
   const { pins, routes } = useMemo(() => {
     const dates = tripDates(d.startDate, d.endDate);
@@ -46,53 +50,26 @@ export default function SummaryTab({ groupId, trip, tasks, ideas, activities, me
         : <p className="map-empty">🗺️ Añade ubicaciones a las actividades o a las ideas para verlas aquí (con el número de su día, o una «i» si son ideas).</p>}
       {d.description && <p className="trip-desc">{d.description}</p>}
 
-      <Tasks groupId={groupId} tripId={trip.id} tasks={tasks} members={members} nameOf={nameOf} onChange={onChange} />
-      <Ideas groupId={groupId} trip={trip} ideas={ideas} activities={activities} onChange={onChange} />
+      <Tasks groupId={groupId} tripId={trip.id} tasks={tasks} members={members} nameOf={nameOf} onChange={onChange} adding={adding === "task"} onAddClose={onAddClose} />
+      <Ideas groupId={groupId} trip={trip} ideas={ideas} activities={activities} onChange={onChange} adding={adding === "idea"} onAddClose={onAddClose} />
     </>
   );
 }
 
 // ---------- Tareas ----------
-function Tasks({ groupId, tripId, tasks, members, nameOf, onChange }: {
+function Tasks({ groupId, tripId, tasks, members, nameOf, onChange, adding, onAddClose }: {
   groupId: string; tripId: string; tasks: LDoc<"task">[]; members: LocalMember[]; nameOf: (id: string) => string; onChange: () => void;
+  adding: boolean; onAddClose: () => void;
 }) {
-  const [title, setTitle] = useState("");
-  const [assignee, setAssignee] = useState("");
-  const [label, setLabel] = useState("");
   const [editing, setEditing] = useState<LDoc<"task"> | null>(null);
 
   const sorted = [...tasks].sort((a, b) => Number(a.data.done) - Number(b.data.done) || a.data.position - b.data.position || a.id.localeCompare(b.id));
 
-  async function add(e: FormEvent) {
-    e.preventDefault();
-    if (!title.trim()) return;
-    await addDoc(groupId, "task", tripId, {
-      title, done: false, assignee: assignee || null, label: (label || null) as TaskLabel | null, position: Date.now(),
-    });
-    setTitle("");
-    onChange();
-  }
   const toggle = (t: LDoc<"task">, done: boolean) => { void patchDoc(t.id, { done }).then(onChange); };
 
   return (
     <section>
       <h3 className="section-title">Tareas</h3>
-      <form onSubmit={add}>
-        <div className="row" style={{ marginBottom: ".4rem" }}>
-          <input placeholder="Añadir tarea…" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
-          <button className="squircle-btn" aria-label="Añadir tarea" title="Añadir"><PlusIcon /></button>
-        </div>
-        <div className="row" style={{ marginTop: 0 }}>
-          <select value={assignee} onChange={(e) => setAssignee(e.target.value)} aria-label="Responsable">
-            <option value="">Sin responsable</option>
-            {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-          </select>
-          <select value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Etiqueta">
-            <option value="">Sin etiqueta</option>
-            {TASK_LABELS.map((l) => <option key={l} value={l}>{l}</option>)}
-          </select>
-        </div>
-      </form>
 
       <ul className="list">
         {sorted.map((t) => (
@@ -112,24 +89,34 @@ function Tasks({ groupId, tripId, tasks, members, nameOf, onChange }: {
       <Modal open={editing !== null} onClose={() => setEditing(null)} title="Editar tarea">
         {editing && <TaskForm key={editing.id} task={editing} members={members} nameOf={nameOf} onClose={() => setEditing(null)} onChange={onChange} />}
       </Modal>
+      <Modal open={adding} onClose={onAddClose} title="Nueva tarea">
+        <TaskForm groupId={groupId} tripId={tripId} members={members} nameOf={nameOf} onClose={onAddClose} onChange={onChange} />
+      </Modal>
     </section>
   );
 }
 
-function TaskForm({ task, members, nameOf, onClose, onChange }: {
-  task: LDoc<"task">; members: LocalMember[]; nameOf: (id: string) => string; onClose: () => void; onChange: () => void;
+/** Edita una tarea; sin `task` (pero con groupId y tripId) crea una nueva. */
+function TaskForm({ task, groupId, tripId, members, nameOf, onClose, onChange }: {
+  task?: LDoc<"task">; groupId?: string; tripId?: string; members: LocalMember[]; nameOf: (id: string) => string; onClose: () => void; onChange: () => void;
 }) {
-  const [title, setTitle] = useState(task.data.title);
-  const [assignee, setAssignee] = useState(task.data.assignee ?? "");
-  const [label, setLabel] = useState<string>(task.data.label ?? "");
-  const stale = task.data.assignee && !members.some((m) => m.id === task.data.assignee); // ex-miembro
+  const [title, setTitle] = useState(task?.data.title ?? "");
+  const [assignee, setAssignee] = useState(task?.data.assignee ?? "");
+  const [label, setLabel] = useState<string>(task?.data.label ?? "");
+  const stale = task?.data.assignee && !members.some((m) => m.id === task.data.assignee); // ex-miembro
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    await patchDoc(task.id, { title, assignee: assignee || null, label: label || null });
+    if (task) await patchDoc(task.id, { title, assignee: assignee || null, label: label || null });
+    else if (title.trim()) {
+      await addDoc(groupId!, "task", tripId!, {
+        title, done: false, assignee: assignee || null, label: (label || null) as TaskLabel | null, position: Date.now(),
+      });
+    }
     onClose(); onChange();
   }
   async function remove() {
+    if (!task) return;
     await removeDoc(task.id);
     onClose(); onChange();
   }
@@ -139,7 +126,7 @@ function TaskForm({ task, members, nameOf, onClose, onChange }: {
       <label className="field"><span>Responsable</span>
         <select value={assignee} onChange={(e) => setAssignee(e.target.value)}>
           <option value="">Sin responsable</option>
-          {stale && <option value={task.data.assignee!}>{nameOf(task.data.assignee!)} (ex)</option>}
+          {stale && <option value={task!.data.assignee!}>{nameOf(task!.data.assignee!)} (ex)</option>}
           {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
       </label>
@@ -150,21 +137,21 @@ function TaskForm({ task, members, nameOf, onClose, onChange }: {
         </select>
       </label>
       <button>Guardar</button>
-      <button type="button" className="danger" onClick={remove}>Eliminar tarea</button>
+      {task && <button type="button" className="danger" onClick={remove}>Eliminar tarea</button>}
     </form>
   );
 }
 
 // ---------- Ideas ----------
-function Ideas({ groupId, trip, ideas, activities, onChange }: { groupId: string; trip: LDoc<"trip">; ideas: LDoc<"idea">[]; activities: LDoc<"activity">[]; onChange: () => void }) {
-  const [modal, setModal] = useState<"new" | LDoc<"idea"> | null>(null);
+function Ideas({ groupId, trip, ideas, activities, onChange, adding, onAddClose }: { groupId: string; trip: LDoc<"trip">; ideas: LDoc<"idea">[]; activities: LDoc<"activity">[]; onChange: () => void; adding: boolean; onAddClose: () => void }) {
+  const [picked, setModal] = useState<"new" | LDoc<"idea"> | null>(null);
+  const modal = adding ? "new" : picked;
   const [toItinerary, setToItinerary] = useState<LDoc<"idea"> | null>(null);
 
   return (
     <section>
       <div className="row between">
         <h3 className="section-title" style={{ margin: 0 }}>Ideas</h3>
-        <button className="round-btn" aria-label="Añadir idea" title="Añadir idea" onClick={() => setModal("new")}><PlusIcon /></button>
       </div>
       <ul className="cards">
         {ideas.map((i) => (
@@ -174,13 +161,13 @@ function Ideas({ groupId, trip, ideas, activities, onChange }: { groupId: string
               {i.data.location && <span className="exp-detail">📍 {i.data.location}</span>}
               {i.data.description && <span className="exp-detail">{i.data.description}</span>}
             </button>
-            <button className="link" onClick={() => setToItinerary(i)}>Añadir al itinerario</button>
+            <button className="round-btn" aria-label={`Añadir «${i.data.title}» al itinerario`} title="Añadir al itinerario" onClick={() => setToItinerary(i)}><CalendarIcon /></button>
           </li>
         ))}
         {ideas.length === 0 && <li className="muted">Guarda aquí restaurantes, planes o lugares que os apetezca visitar.</li>}
       </ul>
 
-      <IdeaModal target={modal} groupId={groupId} tripId={trip.id} onClose={() => setModal(null)} onChange={onChange} />
+      <IdeaModal target={modal} groupId={groupId} tripId={trip.id} onClose={() => { setModal(null); onAddClose(); }} onChange={onChange} />
       <ActivityModal
         target={toItinerary ? { idea: toItinerary } : null} groupId={groupId} trip={trip} ideas={ideas} activities={activities}
         onClose={() => setToItinerary(null)} onChange={onChange}

@@ -2,7 +2,8 @@ import { computeBalances, SETTLEMENT_CATEGORY, type Transfer } from "@coperoco/s
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError } from "../../api";
-import { BalanceIcon, CardIcon, PieIcon, PlusIcon } from "../../components/icons";
+import Dock from "../../components/Dock";
+import { BalanceIcon, CardIcon, PieIcon } from "../../components/icons";
 import SyncButton from "../../components/SyncButton";
 import { db, type LocalExpense } from "../../db";
 import type { GroupContentProps } from "../registry";
@@ -122,25 +123,17 @@ export default function GastoContent({ group, onGone }: GroupContentProps) {
         <StatsTab expenses={expenses ?? []} members={members} nameOf={nameOf} />
       )}
 
-      <div className="tabbar-spacer" />
+      <Dock<Tab>
+        value={tab} onChange={setTab}
+        tabs={[
+          { id: "expenses", label: "Gastos", icon: <CardIcon /> },
+          { id: "balances", label: "Saldos", icon: <BalanceIcon /> },
+          { id: "stats", label: "Estadísticas", icon: <PieIcon /> },
+        ]}
+        add={{ label: "Añadir gasto", onClick: () => setModal("new") }}
+      />
 
-      {tab === "expenses" && (
-        <button className="fab right" aria-label="Añadir gasto" onClick={() => setModal("new")}><PlusIcon /></button>
-      )}
-
-      <nav className="tabbar" aria-label="Secciones">
-        <button className={tab === "expenses" ? "active" : ""} onClick={() => setTab("expenses")} aria-current={tab === "expenses"}>
-          <CardIcon /><span>Gastos</span>
-        </button>
-        <button className={tab === "balances" ? "active" : ""} onClick={() => setTab("balances")} aria-current={tab === "balances"}>
-          <BalanceIcon /><span>Saldos</span>
-        </button>
-        <button className={tab === "stats" ? "active" : ""} onClick={() => setTab("stats")} aria-current={tab === "stats"}>
-          <PieIcon /><span>Estadísticas</span>
-        </button>
-      </nav>
-
-      <ExpenseModal target={modal} groupId={id} me={me} members={members} nameOf={nameOf} onClose={() => setModal(null)} onSaved={() => void sync()} />
+      <ExpenseModal target={modal} groupId={id} me={me} members={members} nameOf={nameOf} onClose={() => setModal(null)} onSaved={() => { setTab("expenses"); void sync(); }} />
     </>
   );
 }

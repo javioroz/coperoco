@@ -1,6 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo, useState } from "react";
-import { PlusIcon } from "../../components/icons";
 import { db, type LocalNote } from "../../db";
 import NoteModal from "./NoteModal";
 import { renderMarkdown } from "./markdown";
@@ -17,7 +16,7 @@ function NoteCard({ note, onOpen }: { note: LocalNote; onOpen: () => void }) {
   );
 }
 
-export default function NotesTab({ groupId, onSaved }: { groupId: string; onSaved: () => void }) {
+export default function NotesTab({ groupId, onSaved, addOpen, onAddClose }: { groupId: string; onSaved: () => void; addOpen: boolean; onAddClose: () => void }) {
   const notes = useLiveQuery(
     () => db.notes.where("groupId").equals(groupId).filter((n) => !n.deleted).toArray()
       .then((a) => a.sort((x, y) => y.updatedAt - x.updatedAt)),
@@ -32,8 +31,7 @@ export default function NotesTab({ groupId, onSaved }: { groupId: string; onSave
       </ul>
       {notes?.length === 0 && <p className="muted center">Aún no hay notas. Pulsa + para crear la primera.</p>}
 
-      <button className="fab right" aria-label="Añadir nota" onClick={() => setModal("new")}><PlusIcon /></button>
-      <NoteModal target={modal} groupId={groupId} onClose={() => setModal(null)} onSaved={onSaved} />
+      <NoteModal target={addOpen ? "new" : modal} groupId={groupId} onClose={() => { setModal(null); onAddClose(); }} onSaved={onSaved} />
     </>
   );
 }

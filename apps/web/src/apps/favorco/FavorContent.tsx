@@ -1,7 +1,8 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError } from "../../api";
-import { PlusIcon, StarIcon, TrophyIcon } from "../../components/icons";
+import Dock from "../../components/Dock";
+import { StarIcon, TrophyIcon } from "../../components/icons";
 import { dateLabel } from "../../dates";
 import SyncButton from "../../components/SyncButton";
 import { db, type LocalFavor } from "../../db";
@@ -113,16 +114,16 @@ export default function FavorContent({ group, onGone }: GroupContentProps) {
         <RankingTab favors={favors ?? []} members={members} me={me} nameOf={nameOf} />
       )}
 
-      <div className="tabbar-spacer" />
+      <Dock<Tab>
+        value={tab} onChange={setTab}
+        tabs={[
+          { id: "favors", label: "Favores", icon: <StarIcon /> },
+          { id: "ranking", label: "Ranking", icon: <TrophyIcon /> },
+        ]}
+        add={{ label: "Añadir favor", onClick: () => setModal("new") }}
+      />
 
-      {tab === "favors" && <button className="fab right" aria-label="Añadir favor" onClick={() => setModal("new")}><PlusIcon /></button>}
-
-      <nav className="tabbar" aria-label="Secciones">
-        <button className={tab === "favors" ? "active" : ""} onClick={() => setTab("favors")} aria-current={tab === "favors"}><StarIcon /><span>Favores</span></button>
-        <button className={tab === "ranking" ? "active" : ""} onClick={() => setTab("ranking")} aria-current={tab === "ranking"}><TrophyIcon /><span>Ranking</span></button>
-      </nav>
-
-      <FavorModal target={modal} groupId={id} me={me} members={members} nameOf={nameOf} onClose={() => setModal(null)} onSaved={() => void sync()} />
+      <FavorModal target={modal} groupId={id} me={me} members={members} nameOf={nameOf} onClose={() => setModal(null)} onSaved={() => { setTab("favors"); void sync(); }} />
     </>
   );
 }

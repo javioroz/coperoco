@@ -69,7 +69,7 @@ function ItemRow({ item, sortable, editing, setEditing, onSave, onUpdate }: {
   );
 }
 
-export default function ShoppingTab({ group, onGone }: GroupContentProps) {
+export default function ShoppingTab({ group, onGone, addOpen, onAddClose }: GroupContentProps & { addOpen: boolean; onAddClose: () => void }) {
   const id = group.id;
   const items = useLiveQuery(
     () => db.items.where("groupId").equals(id).filter((i) => !i.deleted).toArray()
@@ -80,7 +80,6 @@ export default function ShoppingTab({ group, onGone }: GroupContentProps) {
 
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState("");
-  const [adding, setAdding] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [status, setStatus] = useState<"idle" | "syncing" | "offline" | "error">("idle");
@@ -172,8 +171,7 @@ export default function ShoppingTab({ group, onGone }: GroupContentProps) {
         {items?.length === 0 && <li className="muted">La cesta está vacía. Pulsa + para añadir el primer item.</li>}
       </ul>
 
-      <button className="fab right" aria-label="Añadir item" onClick={() => setAdding(true)}><PlusIcon /></button>
-      <Modal open={adding} onClose={() => setAdding(false)} title="Añadir a la cesta" compact>
+      <Modal open={addOpen} onClose={onAddClose} title="Añadir a la cesta" compact>
         <form onSubmit={add} className="row">
           <input ref={nameRef} placeholder="Item…" value={name} onChange={(e) => setName(e.target.value)} maxLength={200} autoFocus required aria-label="Nombre" />
           <input className="qty-input" placeholder="Cant." value={quantity} onChange={(e) => setQuantity(e.target.value)}

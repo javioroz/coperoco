@@ -1,6 +1,5 @@
 import { BOOKING_TYPES, type BookingType } from "@coperoco/shared";
 import { useState } from "react";
-import { PlusIcon } from "../../components/icons";
 import type { LDoc } from "../../db";
 import { AttachmentThumb } from "./Attachments";
 import BookingModal, { END_LABEL, type BookingTarget } from "./BookingModal";
@@ -13,10 +12,13 @@ const SECTIONS: Record<BookingType, { title: string; empty: string }> = {
   otros: { title: "Otros", empty: "Entradas, excursiones, restaurantes…" },
 };
 
-export default function BookingsTab({ groupId, trip, bookings, onChange }: {
+export default function BookingsTab({ groupId, trip, bookings, onChange, adding, onAddClose }: {
   groupId: string; trip: LDoc<"trip">; bookings: LDoc<"booking">[]; onChange: () => void;
+  /** El + del dock pide crear una reserva del tipo elegido. */
+  adding: { type: BookingType } | null; onAddClose: () => void;
 }) {
-  const [target, setTarget] = useState<BookingTarget | null>(null);
+  const [picked, setTarget] = useState<BookingTarget | null>(null);
+  const target: BookingTarget | null = adding ?? picked;
 
   return (
     <>
@@ -26,7 +28,6 @@ export default function BookingsTab({ groupId, trip, bookings, onChange }: {
           <section key={type}>
             <div className="row between">
               <h3 className="section-title" style={{ margin: 0 }}>{SECTIONS[type].title}</h3>
-              <button className="round-btn" aria-label={`Añadir a ${SECTIONS[type].title}`} title="Añadir" onClick={() => setTarget({ type })}><PlusIcon /></button>
             </div>
             <ul className="cards">
               {list.map((b) => <Ticket key={b.id} groupId={groupId} booking={b} onOpen={() => setTarget(b)} />)}
@@ -35,7 +36,7 @@ export default function BookingsTab({ groupId, trip, bookings, onChange }: {
           </section>
         );
       })}
-      <BookingModal target={target} groupId={groupId} trip={trip} onClose={() => setTarget(null)} onChange={onChange} />
+      <BookingModal target={target} groupId={groupId} trip={trip} onClose={() => { setTarget(null); onAddClose(); }} onChange={onChange} />
     </>
   );
 }

@@ -5,7 +5,7 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from "@dnd-kit/utilities";
 import { tripDates } from "@coperoco/shared";
 import { useEffect, useMemo, useState } from "react";
-import { GripIcon, PlusIcon } from "../../components/icons";
+import { GripIcon } from "../../components/icons";
 import type { LDoc } from "../../db";
 import ActivityModal, { type ActivityTarget } from "./ActivityModal";
 import { fmtDay } from "./format";
@@ -20,12 +20,16 @@ interface Props {
   ideas: LDoc<"idea">[];
   activities: LDoc<"activity">[];
   onChange: () => void;
+  /** El + del dock pide crear una actividad. */
+  adding: { day: string } | null;
+  onAddClose: () => void;
 }
 
 const dayId = (d: string) => `day:${d}`;
 
-export default function ItineraryTab({ groupId, trip, ideas, activities, onChange }: Props) {
-  const [target, setTarget] = useState<ActivityTarget | null>(null);
+export default function ItineraryTab({ groupId, trip, ideas, activities, onChange, adding, onAddClose }: Props) {
+  const [picked, setTarget] = useState<ActivityTarget | null>(null);
+  const target: ActivityTarget | null = adding ?? picked;
 
   // Cambios de orden/día aplicados al instante hasta que IndexedDB emite el cambio (evita un salto visual al soltar)
   const [overrides, setOverrides] = useState<Map<string, { day: string; position: number }>>(new Map());
@@ -91,9 +95,6 @@ export default function ItineraryTab({ groupId, trip, ideas, activities, onChang
                 <h3 className="day-title">
                   <span className="day-chip">{outside ? "Fuera de fechas" : `Día ${n + 1}`}</span> {fmtDay(date)}
                 </h3>
-                <button className="round-btn" aria-label={`Añadir actividad el ${fmtDay(date)}`} title="Añadir actividad" onClick={() => setTarget({ day: date })}>
-                  <PlusIcon />
-                </button>
               </div>
               <DayList date={date} ids={list.map((a) => a.id)}>
                 {list.map((a) => <ActivityCard key={a.id} activity={a} onOpen={() => setTarget({ activity: a })} />)}
@@ -104,7 +105,7 @@ export default function ItineraryTab({ groupId, trip, ideas, activities, onChang
         })}
       </DndContext>
 
-      <ActivityModal target={target} groupId={groupId} trip={trip} ideas={ideas} activities={activities} onClose={() => setTarget(null)} onChange={onChange} />
+      <ActivityModal target={target} groupId={groupId} trip={trip} ideas={ideas} activities={activities} onClose={() => { setTarget(null); onAddClose(); }} onChange={onChange} />
     </>
   );
 }
