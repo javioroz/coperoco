@@ -1,4 +1,4 @@
-# CoPeroCo
+# ColegasCo
 
 Plataforma de pequeñas apps para compañeros de piso y amigos, con una misma cuenta, una misma
 interfaz y un único frontend (PWA). La primera pantalla es la lista de **grupos** (casa, amigos, viaje…);
@@ -81,7 +81,7 @@ El **creador del grupo** la configura en *Ajustes → Puntuación con IA* (endpo
 
 No se puede crear una cuenta sin un código de invitación. Hay dos tipos, ambos válidos al registrarse:
 
-- **Invitación de plataforma**: la crea cualquier usuario desde el menú de usuario → *Invitar a CoPeroCo*. Un solo uso,
+- **Invitación de plataforma**: la crea cualquier usuario desde el menú de usuario → *Invitar a ColegasCo*. Un solo uso,
   caduca a los 7 días, máximo 5 sin usar a la vez. Se guarda quién invitó a cada usuario (`users.invited_by`).
 - **Enlace de invitación a un grupo** (`/join/CÓDIGO`): quien no tiene cuenta se registra con él y entra directamente al grupo.
 

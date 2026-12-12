@@ -70,7 +70,7 @@ export default function GroupsPage() {
   return (
     <>
       <Header
-        title={<span className="brand"><img src={logos.coperoco} alt="" />CoPeroCo</span>}
+        title={<span className="brand"><img src={logos.coperoco} alt="" />ColegasCo</span>}
         right={<UserMenu />}
       />
       <main className="with-fab">

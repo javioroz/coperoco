@@ -3,7 +3,7 @@ import type { SignupInvite } from "@coperoco/shared";
 import { api } from "../api";
 import Modal from "./Modal";
 
-/** Invitaciones para que otra persona cree cuenta en CoPeroCo. */
+/** Invitaciones para que otra persona cree cuenta en ColegasCo. */
 export default function SignupInviteModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [invites, setInvites] = useState<SignupInvite[] | null>(null);
   const [error, setError] = useState("");
@@ -23,14 +23,14 @@ export default function SignupInviteModal({ open, onClose }: { open: boolean; on
 
   async function share(code: string) {
     const url = `${location.origin}/invite/${code}`;
-    if (navigator.share) { try { await navigator.share({ title: "Únete a CoPeroCo", url }); return; } catch { /* cancelado */ } }
+    if (navigator.share) { try { await navigator.share({ title: "Únete a ColegasCo", url }); return; } catch { /* cancelado */ } }
     await navigator.clipboard?.writeText(url);
     setCopied(code);
   }
 
   const now = Date.now();
   return (
-    <Modal open={open} onClose={onClose} title="Invitar a CoPeroCo">
+    <Modal open={open} onClose={onClose} title="Invitar a ColegasCo">
       <p className="muted" style={{ margin: 0 }}>
         <small>Cada invitación sirve para crear <strong>una</strong> cuenta y caduca a los 7 días. Compártela solo con quien quieras que use la plataforma.</small>
       </p>

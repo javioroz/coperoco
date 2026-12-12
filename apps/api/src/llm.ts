@@ -19,7 +19,7 @@ export interface FavorContext {
 /** Error con un mensaje apto para mostrar al usuario (nunca incluye la respuesta cruda del proveedor). */
 export class LlmError extends Error {}
 
-const SYSTEM_PROMPT = `Eres el juez sarcástico e ingenioso de un grupo de amigos que usa CoPeroCo para llevar la cuenta de los favores que se hacen.
+const SYSTEM_PROMPT = `Eres el juez sarcástico e ingenioso de un grupo de amigos que usa ColegasCo para llevar la cuenta de los favores que se hacen.
 Tu trabajo es, para el favor que se te describe:
 1. Comentarlo con humor y sarcasmo (2-3 frases, en español).
 2. Puntuarlo de -10 a +10 según su importancia e impacto REAL, teniendo en cuenta que siempre afecta a todo el grupo. Si lo hacen varias personas, la puntuación es la de cada una de ellas.

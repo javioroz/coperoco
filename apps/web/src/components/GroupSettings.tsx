@@ -77,7 +77,7 @@ export default function GroupSettings({ groupId, open, onClose }: { groupId: str
   }
   async function shareReset() {
     if (!resetLink) return;
-    if (navigator.share) { try { await navigator.share({ title: "Restablecer contraseña de CoPeroCo", url: resetLink.url }); return; } catch { /* cancelado */ } }
+    if (navigator.share) { try { await navigator.share({ title: "Restablecer contraseña de ColegasCo", url: resetLink.url }); return; } catch { /* cancelado */ } }
     await navigator.clipboard?.writeText(resetLink.url);
     setResetCopied(true);
   }
@@ -92,7 +92,7 @@ export default function GroupSettings({ groupId, open, onClose }: { groupId: str
 
   async function share() {
     if (navigator.share) {
-      try { await navigator.share({ title: `Únete a mi grupo «${group?.name ?? ""}» en CoPeroCo`, url: invite }); return; } catch { /* cancelado */ }
+      try { await navigator.share({ title: `Únete a mi grupo «${group?.name ?? ""}» en ColegasCo`, url: invite }); return; } catch { /* cancelado */ }
     }
     await navigator.clipboard?.writeText(invite);
     setCopied(true);

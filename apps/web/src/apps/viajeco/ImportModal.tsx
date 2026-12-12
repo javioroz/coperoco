@@ -30,7 +30,7 @@ function ImportForm({ groupId, onImported }: { groupId: string; onImported: (tri
     if (f.size > MAX_BYTES) return setError("El archivo es demasiado grande");
     try {
       const parsed = tripExportSchema.safeParse(JSON.parse(await f.text()));
-      if (!parsed.success) return setError("El archivo no es un itinerario de CoPeroCo válido");
+      if (!parsed.success) return setError("El archivo no es un itinerario de ColegasCo válido");
       setData(parsed.data);
     } catch {
       setError("No se pudo leer el archivo");

@@ -38,7 +38,7 @@ export interface Meta {
   value: number;
 }
 
-class CoPeroCoDB extends Dexie {
+class ColegasCoDB extends Dexie {
   groups!: Table<Group, string>;
   items!: Table<LocalItem, string>;
   expenses!: Table<LocalExpense, string>;
@@ -80,7 +80,7 @@ class CoPeroCoDB extends Dexie {
   }
 }
 
-export const db = new CoPeroCoDB();
+export const db = new ColegasCoDB();
 
 export async function clearLocalData() {
   await Promise.all([db.groups.clear(), db.items.clear(), db.expenses.clear(), db.favors.clear(), db.notes.clear(), db.tripDocs.clear(), db.members.clear(), db.meta.clear()]);

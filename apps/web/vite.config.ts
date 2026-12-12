@@ -10,8 +10,8 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["favicon.ico", "favicon-32.png", "apple-touch-icon.png"],
       manifest: {
-        name: "CoPeroCo",
-        short_name: "CoPeroCo",
+        name: "ColegasCo",
+        short_name: "ColegasCo",
         description: "Apps para compañeros de piso y amigos: compra, gastos, favores y viajes",
         theme_color: "#0136a3",
         background_color: "#e4f0fd",

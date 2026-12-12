@@ -29,7 +29,7 @@ export default function UserMenu() {
       {open && (
         <div className="popover" role="menu">
           <p className="popover-name">{session?.user.username}</p>
-          <button onClick={() => { setOpen(false); setInviteOpen(true); }}>Invitar a CoPeroCo</button>
+          <button onClick={() => { setOpen(false); setInviteOpen(true); }}>Invitar a ColegasCo</button>
           <button onClick={() => { setOpen(false); setPasswordOpen(true); }}>Cambiar contraseña</button>
           <button className="danger" onClick={signOut}>Cerrar sesión</button>
         </div>

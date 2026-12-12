@@ -38,12 +38,12 @@ export default function LoginPage() {
   return (
     <form onSubmit={submit} className="card">
       <img className="login-logo" src={logos.coperoco} alt="" />
-      <h1 className="login-title">CoPeroCo</h1>
+      <h1 className="login-title">ColegasCo</h1>
       {mode === "register" && (
         <>
           <input placeholder="Código de invitación" value={inviteCode} onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
             autoCapitalize="characters" autoComplete="off" required />
-          <p className="muted" style={{ margin: 0 }}><small>Para crear una cuenta necesitas la invitación de alguien que ya use CoPeroCo.</small></p>
+          <p className="muted" style={{ margin: 0 }}><small>Para crear una cuenta necesitas la invitación de alguien que ya use ColegasCo.</small></p>
         </>
       )}
       <input placeholder="Usuario" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />

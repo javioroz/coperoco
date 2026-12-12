@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copia de seguridad de la base de datos de CoPeroCo (sin cifrar).
+# Copia de seguridad de la base de datos de ColegasCo (sin cifrar).
 #
 #   deploy/backup.sh            hace lo que toque: copia del día (si no existe), copia semanal, poda y envío
 #   deploy/backup.sh --status   resumen del estado de las copias

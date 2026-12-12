@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Restaura (o comprueba) una copia de seguridad de la base de datos de CoPeroCo.
+# Restaura (o comprueba) una copia de seguridad de la base de datos de ColegasCo.
 #
 #   deploy/restore.sh --test [archivo.sql.gz]   restaura en una base temporal y comprueba que hay datos (no toca la real)
 #   deploy/restore.sh        [archivo.sql.gz]   SUSTITUYE la base real por la copia (pide confirmación; para y arranca la API)
